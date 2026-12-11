@@ -1,0 +1,135 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:29:53
+
+1 row selected.
+
+
+PL/SQL procedure successfully completed.
+
+
+9 rows merged.
+
+
+Commit complete.
+
+
+PARAM_NAME                                                   PARAM_VALUE
+------------------------------------------------------------ ----------------------------------------------------------------------------------------------------
+DESCRIPTION
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BULK_LIMIT                                                   500
+Rows per BULK COLLECT ... LIMIT batch in the re-scan job
+
+MAX_READING                                                  999999
+Highest odometer reading accepted (miles); the column itself allows 8 digits
+
+MIN_READING                                                  0
+Lowest odometer reading accepted (miles)
+
+PTS_CLOSED_TYPO                                              5
+Risk points per alert closed as a typing error
+
+PTS_CONFIRMED_FRAUD                                          50
+Risk points per CONFIRMED_FRAUD alert on a vehicle
+
+PTS_OPEN_ALERT                                               25
+Risk points per OPEN (not yet reviewed) alert
+
+RISK_HIGH_MIN                                                50
+Score at or above this = HIGH risk
+
+RISK_MEDIUM_MIN                                              20
+Score at or above this (and below HIGH) = MEDIUM risk
+
+RISK_SCORE_CAP                                               100
+Highest possible risk score
+
+
+9 rows selected.
+
+
+Function created.
+
+No errors.
+
+Function created.
+
+No errors.
+
+Function created.
+
+No errors.
+
+Package created.
+
+No errors.
+
+Package body created.
+
+No errors.
+
+Procedure created.
+
+No errors.
+=== USER_OBJECTS: status of the Phase V objects ===
+
+OBJECT_NAME            OBJECT_TYPE    STATUS
+---------------------- -------------- --------
+AVG_MILES_PER_YEAR     FUNCTION       VALID
+COUNT_OPEN_ALERTS      FUNCTION       VALID
+IS_VALID_READING       FUNCTION       VALID
+TRUEKM_PKG             PACKAGE        VALID
+TRUEKM_PKG             PACKAGE BODY   VALID
+RESCAN_HISTORY         PROCEDURE      VALID
+
+6 rows selected.
+
+=== USER_ERRORS: expect "no rows selected" ===
+
+no rows selected
+
+=== Standalone procedures and functions in the schema (LOG_STEP is the Phase IV loader helper) ===
+
+OBJECT_TYPE    OBJECT_NAME            STATUS
+-------------- ---------------------- --------
+FUNCTION       AVG_MILES_PER_YEAR     VALID
+FUNCTION       COUNT_OPEN_ALERTS      VALID
+FUNCTION       IS_VALID_READING       VALID
+PROCEDURE      LOG_STEP               VALID
+PROCEDURE      RESCAN_HISTORY         VALID
+
+5 rows selected.
+
+=== Count of procedures and functions: standalone + package spec (must be 3-5 each) ===
+
+OBJECT_TYPE             N
+-------------- ----------
+PROCEDURE               5
+FUNCTION                5
+
+2 rows selected.
+
+=== Package subprograms: public (in spec) ===
+
+PROCEDURE_NAME                                                                                                                   KIND
+-------------------------------------------------------------------------------------------------------------------------------- ---------
+RECORD_INSPECTION                                                                                                                PROCEDURE
+REVIEW_ALERT                                                                                                                     PROCEDURE
+VEHICLE_HISTORY_REPORT                                                                                                           PROCEDURE
+GET_LAST_READING                                                                                                                 FUNCTION
+ROLLBACK_RISK_SCORE                                                                                                              FUNCTION
+
+5 rows selected.
+
+=== Package subprograms: private (defined in the body, NOT declared in the spec) ===
+
+PRIVATE_SUBPROGRAM
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+GET_CONFIG_NUM
+LAST_VALID_INSPECTION
+RISK_LEVEL_FOR
+
+3 rows selected.
+

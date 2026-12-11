@@ -1,0 +1,42 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:30:05
+
+1 row selected.
+
+vehicle with alert 6749 (alert 75), vehicle without alerts 6488, vehicle without inspections 8669
+PASS get_last_reading        NORMAL      latest reading of vehicle 6488 | expected=336882 | actual=336882
+PASS get_last_reading        NORMAL      as of the date of the first test = the first reading (boundary: date included) | expected=326143 | actual=326143
+PASS get_last_reading        EDGE        as of a date before the first test -> NULL | expected=NULL | actual=NULL
+PASS get_last_reading        EDGE        vehicle without inspections -> NULL | expected=NULL | actual=NULL
+PASS get_last_reading        EDGE        newest reading ARCHIVED -> the one before it is returned | expected=not 336882 | actual=not 336882
+PASS get_last_reading        INVALID     unknown vehicle 99999999 | expected=-20001 | actual=-20001
+PASS get_last_reading        INVALID     NULL vehicle | expected=-20001 | actual=-20001
+PASS rollback_risk_score     NORMAL      vehicle with one OPEN alert = PTS_OPEN_ALERT | expected=25 | actual=25
+PASS rollback_risk_score     EDGE        vehicle without alerts = 0 | expected=0 | actual=0
+PASS rollback_risk_score     EDGE        vehicle without inspections = 0 | expected=0 | actual=0
+PASS rollback_risk_score     NORMAL      after CONFIRMED_FRAUD = PTS_CONFIRMED_FRAUD | expected=50 | actual=50
+PASS rollback_risk_score     NORMAL      after CLOSED_TYPO = PTS_CLOSED_TYPO | expected=5 | actual=5
+PASS rollback_risk_score     EDGE        score never exceeds RISK_SCORE_CAP (cap set to 10 for this test) | expected=10 | actual=10
+PASS rollback_risk_score     INVALID     PTS_OPEN_ALERT missing from TKM_CONFIG | expected=-20010 | actual=-20010
+PASS rollback_risk_score     INVALID     unknown vehicle 99999999 | expected=-20001 | actual=-20001
+PASS rollback_risk_score     INVALID     NULL vehicle | expected=-20001 | actual=-20001
+PASS vehicle_history_report  NORMAL      vehicle with alert: one row per inspection | expected=3 | actual=3
+PASS vehicle_history_report  NORMAL      vehicle with alert: exactly one row carries the alert | expected=1 | actual=1
+PASS vehicle_history_report  NORMAL      vehicle with alert: OPEN alert = 25 points = MEDIUM | expected=25/MEDIUM | actual=25/MEDIUM
+PASS vehicle_history_report  NORMAL      risk columns inside the cursor match the OUT parameters | expected=25/MEDIUM | actual=25/MEDIUM
+--- report of vehicle 6749: risk 25 MEDIUM
+16257  2022-10-14 Normal Test           Failed     42574       - VERIFIED
+16261  2022-10-15 Normal Test           Pass wit   68572   42574 VERIFIED
+18719  2023-10-13 Normal Test           Passed     48942   68572 FLAGGED  OPEN
+PASS vehicle_history_report  NORMAL      after CONFIRMED_FRAUD: 50 points = HIGH | expected=50/HIGH | actual=50/HIGH
+PASS vehicle_history_report  NORMAL      vehicle without alerts: 0 points = LOW | expected=0/LOW | actual=0/LOW
+PASS vehicle_history_report  EDGE        vehicle without inspections: empty report, LOW | expected=0 rows/LOW | actual=0 rows/LOW
+PASS vehicle_history_report  INVALID     unknown vehicle 99999999 | expected=-20001 | actual=-20001
+PASS vehicle_history_report  INVALID     NULL vehicle | expected=-20001 | actual=-20001
+PASS vehicle_history_report  INVALID     RISK_HIGH_MIN missing from TKM_CONFIG | expected=-20010 | actual=-20010
+PASS vehicle_history_report  EDGE        test data rolled back: VEHICLE 2162, open alerts 11 | expected=2162/11 | actual=2162/11
+
+PL/SQL procedure successfully completed.
+

@@ -1,0 +1,66 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:30:01
+
+1 row selected.
+
+vehicle 6487 last valid reading 44472 on 2023-05-25 (inspection 17732); helper vehicle without inspections: 8668
+PASS record_inspection       NORMAL      higher reading (last + 100) -> VERIFIED, no alert | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       NORMAL      lower reading (last - 1) -> FLAGGED + OPEN alert | expected=FLAGGED +1insp +1alert | actual=FLAGGED +1insp +1alert
+PASS record_inspection       NORMAL      lower reading again, kept for inspection of the alert | expected=FLAGGED +1insp +1alert | actual=FLAGGED +1insp +1alert
+PASS record_inspection       NORMAL      alert links flagged inspection to the previous one, status OPEN | expected=17732/OPEN | actual=17732/OPEN
+PASS record_inspection       NORMAL      the flagged row holds the reading as entered (no overwrite) | expected=1 | actual=1
+PASS record_inspection       NORMAL      the OLD reading was never updated | expected=44472 | actual=44472
+PASS record_inspection       EDGE        equal reading (== last) -> VERIFIED (boundary: only lower is flagged) | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        first-ever inspection of a vehicle -> VERIFIED | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        first-ever inspection with reading 0 -> VERIFIED | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        reading 0 after a real reading -> FLAGGED | expected=FLAGGED +1insp +1alert | actual=FLAGGED +1insp +1alert
+PASS record_inspection       EDGE        reading = MAX_READING -> VERIFIED | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        reading = MAX_READING + 1 -> rejected | expected=-20002 +0insp +0alert | actual=-20002 +0insp +0alert
+PASS record_inspection       EDGE        test date = today (boundary of the future-date rule) accepted | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        backdated test (before every existing test) with a low reading -> VERIFIED (nothing earlier to compare) | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       EDGE        correction = new inspection with the right reading -> VERIFIED | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
+PASS record_inspection       INVALID     unknown vehicle 99999999 | expected=-20001 +0insp +0alert | actual=-20001 +0insp +0alert
+PASS record_inspection       INVALID     NULL vehicle | expected=-20003 +0insp +0alert | actual=-20003 +0insp +0alert
+PASS record_inspection       INVALID     negative reading -5 | expected=-20002 +0insp +0alert | actual=-20002 +0insp +0alert
+PASS record_inspection       INVALID     NULL reading | expected=-20002 +0insp +0alert | actual=-20002 +0insp +0alert
+PASS record_inspection       INVALID     fractional reading 100.5 | expected=-20002 +0insp +0alert | actual=-20002 +0insp +0alert
+PASS record_inspection       INVALID     future test date (tomorrow) | expected=-20003 +0insp +0alert | actual=-20003 +0insp +0alert
+PASS record_inspection       INVALID     unknown test type ZZ (ORA-02291) | expected=-20007 +0insp +0alert | actual=-20007 +0insp +0alert
+PASS record_inspection       INVALID     unknown outcome ZZZ (ORA-02291) | expected=-20007 +0insp +0alert | actual=-20007 +0insp +0alert
+PASS record_inspection       INVALID     unknown recording user 999999 (ORA-02291) | expected=-20007 +0insp +0alert | actual=-20007 +0insp +0alert
+PASS record_inspection       INVALID     test class 9 breaks CHECK (ORA-02290) | expected=-20012 +0insp +0alert | actual=-20012 +0insp +0alert
+PASS record_inspection       INVALID     postcode area a1 breaks CHECK (ORA-02290) | expected=-20012 +0insp +0alert | actual=-20012 +0insp +0alert
+PASS record_inspection       INVALID     postcode area ABC too long for the column (ORA-12899) | expected=-20009 +0insp +0alert | actual=-20009 +0insp +0alert
+PASS record_inspection       INVALID     test date before 1960 breaks CHECK (ORA-02290) | expected=-20012 +0insp +0alert | actual=-20012 +0insp +0alert
+reviewing alert 75 (flagged inspection 18719)
+PASS review_alert            NORMAL      CLOSED_TYPO by compliance officer | expected=CLOSED_TYPO | actual=CLOSED_TYPO
+PASS review_alert            NORMAL      CLOSED_TYPO: reviewer and time recorded | expected=19/time set | actual=19/time set
+PASS review_alert            NORMAL      CLOSED_TYPO: bad inspection is ARCHIVED, not deleted | expected=ARCHIVED | actual=ARCHIVED
+PASS review_alert            EDGE        second decision on an alert already decided | expected=-20005 | actual=-20005
+PASS review_alert            NORMAL      CONFIRMED_FRAUD by compliance officer | expected=CONFIRMED_FRAUD | actual=CONFIRMED_FRAUD
+PASS review_alert            NORMAL      CONFIRMED_FRAUD: status, reviewer and time stored | expected=CONFIRMED_FRAUD/19/time set | actual=CONFIRMED_FRAUD/19/time set
+PASS review_alert            NORMAL      CONFIRMED_FRAUD: the flagged inspection stays FLAGGED (visible warning) | expected=FLAGGED | actual=FLAGGED
+PASS review_alert            NORMAL      CLOSED_TYPO linked to the corrected (new) inspection | expected=CLOSED_TYPO | actual=CLOSED_TYPO
+PASS review_alert            NORMAL      corrected_inspection_id stored | expected=19366 | actual=19366
+PASS review_alert            INVALID     CONFIRMED_FRAUD by an INSPECTOR is refused | expected=-20006 | actual=-20006
+PASS review_alert            EDGE        after a refused decision the alert is still OPEN | expected=OPEN | actual=OPEN
+PASS review_alert            INVALID     buyer as reviewer | expected=-20006 | actual=-20006
+PASS review_alert            INVALID     unknown reviewer 999999 | expected=-20006 | actual=-20006
+PASS review_alert            INVALID     deactivated compliance officer | expected=-20006 | actual=-20006
+PASS review_alert            INVALID     unknown alert 99999999 | expected=-20004 | actual=-20004
+PASS review_alert            INVALID     NULL alert id | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     bad decision REOPENED | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     decision OPEN (not a decision) | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     NULL decision | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     NULL reviewer | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     corrected inspection together with CONFIRMED_FRAUD | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     corrected inspection of a different vehicle | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     corrected inspection that does not exist | expected=-20003 | actual=-20003
+PASS review_alert            INVALID     corrected inspection = the flagged one (CHECK, ORA-02290) | expected=-20012 | actual=-20012
+PASS review_alert            INVALID     none of the refused decisions changed the alert | expected=OPEN | actual=OPEN
+PASS record_inspection       EDGE        helper vehicle rolled back: VEHICLE count 2162 | expected=2162 | actual=2162
+
+PL/SQL procedure successfully completed.
+

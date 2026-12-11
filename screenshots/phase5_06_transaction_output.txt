@@ -1,0 +1,42 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:30:12
+
+1 row selected.
+
+
+Trigger created.
+
+
+Trigger created.
+
+A before: INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671
+PASS review_alert            TRANSACTION A: 2nd statement fails -> procedure re-raises the clear error | expected=-20999 | actual=-20999
+A after : INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671
+PASS review_alert            TRANSACTION A: alert and inspection data identical before and after (counts + checksum) | expected=INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671 | actual=INSPECTION=4815
+ALERT=11 checksum=10393483717235/17978220671
+PASS review_alert            TRANSACTION A: alert is still OPEN (the 1st UPDATE was undone, not left half done) | expected=OPEN | actual=OPEN
+B before: INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671
+PASS record_inspection       TRANSACTION B: alert INSERT fails after the inspection INSERT -> clear error re-raised | expected=-20998 | actual=-20998
+B after : INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671
+PASS record_inspection       TRANSACTION B: no orphan FLAGGED inspection; data identical before and after | expected=INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671 | actual=INSPECTION=4815 ALERT=11
+checksum=10393483717235/17978220671
+PASS record_inspection       TRANSACTION B: OUT parameters are NULL after the failure | expected=NULL/NULL | actual=NULL/NULL
+PASS record_inspection       TRANSACTION C: 2nd call fails (negative reading) | expected=-20002 | actual=-20002
+PASS record_inspection       TRANSACTION C: the failed call undid only its own work; the 1st call is still pending | expected=INSPECTION=4816 ALERT=11 checksum=10396966260046/17978220671 | actual=INSPECTION=4816 ALERT=11
+checksum=10396966260046/17978220671
+PASS record_inspection       TRANSACTION C: caller ROLLBACK TO SAVEPOINT -> data identical to before the unit | expected=INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671 | actual=INSPECTION=4815 ALERT=11
+checksum=10393483717235/17978220671
+
+PL/SQL procedure successfully completed.
+
+
+Trigger dropped.
+
+
+PL/SQL procedure successfully completed.
+
+
+no rows selected
+

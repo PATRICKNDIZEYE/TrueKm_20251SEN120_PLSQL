@@ -11,7 +11,7 @@
 | **Repository** | https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL |
 | **Keywords** | odometer fraud, inspection history, vehicle verification |
 
-> Status: **Phases 0–III are complete**. Sections marked _to be completed_ are filled in during later phases.
+> Status: **Phases 0–V are complete**. Sections marked _to be completed_ are filled in during later phases.
 
 ## Problem statement
 
@@ -208,6 +208,21 @@ Notes:
 - Blank mileage rows (24) are kept as `NULL` and skipped when comparing readings.
 - `MAKE` (61) is a small reference table by nature; the main tables (INSPECTION, VEHICLE, FAILURE_ITEM, …) are all above 100 rows.
 - Execution plan for the history query: without the composite index `TABLE ACCESS FULL` + `SORT ORDER BY` (cost 14); with `idx_inspection_vehicle_id_test_date` in `TKM_IDX` an `INDEX RANGE SCAN` (cost 4), see [`phase4_10_output.txt`](screenshots/phase4_10_output.txt).
+
+## Phase V – PL/SQL development
+
+Answers to the 8 design questions (written with the code): [`plsql/README.md`](plsql/README.md). Nothing in the Phase IV tables was changed; two small supporting tables were added: `TKM_CONFIG` (thresholds) and `TKM_TEST_LOG` (test results), see [`plsql/setup/00_support_objects.sql`](plsql/setup/00_support_objects.sql).
+
+- **Procedures (4 + the Phase IV helper `LOG_STEP` = 5 in the schema):** `record_inspection` (VERIFIED, or FLAGGED + OPEN alert when the reading is lower; OUT inspection id and status), `review_alert` (CLOSED_TYPO archives the bad inspection, CONFIRMED_FRAUD confirms; SAVEPOINT), `vehicle_history_report` (OUT `SYS_REFCURSOR` + risk), and the standalone batch job `rescan_history` with an **IN OUT** running counter.
+- **Functions (5):** `is_valid_reading` (validation), `get_last_reading` (lookup), `count_open_alerts` (lookup), `rollback_risk_score` and `avg_miles_per_year` (calculation).
+- **Package `truekm_pkg`:** [spec](plsql/packages/04_truekm_pkg_spec.sql) and [body](plsql/packages/05_truekm_pkg_body.sql) group the core logic (3 procedures, 2 functions); `get_config_num`, `last_valid_inspection` and `risk_level_for` are private (body only).
+- **Explicit cursor:** `cur_missing_alerts` with `BULK COLLECT ... LIMIT` and `FORALL` in `rescan_history`: 0 new alerts on the current data (the 11 exist), 1 when a drop is inserted (then rolled back).
+- **Window functions:** [`plsql/analytics/`](plsql/analytics/): `LAG`, `RANK`/`DENSE_RANK`, running `SUM`/`AVG`, `NTILE`/`PERCENT_RANK`, `LEAD`, each with its business question and the decision it supports.
+- **Rules:** thresholds in `TKM_CONFIG`; `%TYPE`/`%ROWTYPE` everywhere; named exceptions and `RAISE_APPLICATION_ERROR` -20001..-20099 in every subprogram; no COMMIT inside the data-changing procedures (the caller commits; the batch job can commit per batch).
+- **Tests:** [`tests/`](tests/) (6 scripts, normal / edge / invalid for every subprogram and a part-way-failure transaction test); expected vs actual in [`tests/test_results.md`](tests/test_results.md). After all tests INSPECTION is still 4,815 and ODOMETER_ALERT 11.
+- **Evidence:** `screenshots/phase5_*_output.txt` (each starts with the PDB name and SYSDATE); compile proof in `phase5_01_build_output.txt`.
+
+Run order (from the repository root; the password is typed at run time): `sh plsql/run_phase5.sh`, which runs `plsql/run_all.sql` (00 setup, functions 01–03, package spec 04, body 05, procedure 06, compile proof 07), then `tests/01`–`06`, `plsql/analytics/run_analytics.sql` and the markdown export.
 
 ## Later sections
 
