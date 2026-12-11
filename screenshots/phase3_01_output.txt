@@ -1,0 +1,90 @@
+SQL> 
+SQL> PROMPT Run date:
+Run date:
+SQL> SELECT TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date, SYS_CONTEXT('USERENV','CON_NAME') AS con_name FROM dual;
+
+RUN_DATE            CON_NAME
+------------------- --------------------------------
+2026-12-11 18:52:52 CDB$ROOT
+
+SQL> 
+SQL> -- Password of the PDB's own local admin user (pdbadmin_tkm); not the project admin (see 02).
+SQL> ACCEPT pdb_admin_pwd CHAR PROMPT 'Password for PDB local admin user pdbadmin_tkm: ' HIDE
+Password for PDB local admin user pdbadmin_tkm: 
+SQL> 
+SQL> DECLARE
+  2    v_cnt NUMBER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO v_cnt FROM v$pdbs WHERE name = 'C_20251SEN120_PATRICK_TKM_DB';
+  5    IF v_cnt = 0 THEN
+  6  	 EXECUTE IMMEDIATE 'CREATE PLUGGABLE DATABASE c_20251sen120_patrick_tkm_db '
+  7  	   || 'ADMIN USER pdbadmin_tkm IDENTIFIED BY "&&pdb_admin_pwd" '
+  8  	   || 'FILE_NAME_CONVERT = (''/opt/oracle/oradata/XE/pdbseed/'', ''/opt/oracle/oradata/XE/c_20251sen120_patrick_tkm_db/'')';
+  9  	 DBMS_OUTPUT.PUT_LINE('PDB created.');
+ 10    ELSE
+ 11  	 DBMS_OUTPUT.PUT_LINE('PDB already exists - creation skipped.');
+ 12    END IF;
+ 13  END;
+ 14  /
+PDB created.
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Open the PDB (only if not already open) and save its state.
+SQL> DECLARE
+  2    v_mode VARCHAR2(20);
+  3  BEGIN
+  4    SELECT open_mode INTO v_mode FROM v$pdbs WHERE name = 'C_20251SEN120_PATRICK_TKM_DB';
+  5    IF v_mode = 'MOUNTED' THEN
+  6  	 EXECUTE IMMEDIATE 'ALTER PLUGGABLE DATABASE c_20251sen120_patrick_tkm_db OPEN';
+  7    END IF;
+  8  END;
+  9  /
+
+PL/SQL procedure successfully completed.
+
+SQL> ALTER PLUGGABLE DATABASE c_20251sen120_patrick_tkm_db SAVE STATE;
+
+Pluggable database altered.
+
+SQL> 
+SQL> -- EM Express: HTTPS port 5520 for this PDB (55 + last two digits of the student ID 20251SEN120 -> 20).
+SQL> ALTER SESSION SET CONTAINER = c_20251sen120_patrick_tkm_db;
+
+Session altered.
+
+SQL> EXEC DBMS_XDB_CONFIG.SETHTTPSPORT(5520);
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT DBMS_XDB_CONFIG.GETHTTPSPORT AS em_https_port FROM dual;
+
+EM_HTTPS_PORT
+-------------
+         5520
+
+SQL> ALTER SESSION SET CONTAINER = CDB$ROOT;
+
+Session altered.
+
+SQL> 
+SQL> SELECT name, open_mode FROM v$pdbs ORDER BY con_id;
+
+NAME                             OPEN_MODE
+-------------------------------- ----------
+PDB$SEED                         READ ONLY
+XEPDB1                           READ WRITE
+PA_PDB_20251SEN120               READ WRITE
+C_20251SEN120_PATRICK_TKM_DB     READ WRITE
+
+SQL> SELECT con_name, state FROM dba_pdb_saved_states;
+
+CON_NAME                         STATE
+-------------------------------- --------------
+XEPDB1                           OPEN
+PA_PDB_20251SEN120               OPEN
+C_20251SEN120_PATRICK_TKM_DB     OPEN
+
+SQL> 
+SQL> SPOOL OFF

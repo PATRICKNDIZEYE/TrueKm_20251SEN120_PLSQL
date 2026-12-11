@@ -1,0 +1,55 @@
+SQL> 
+SQL> SELECT TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+RUN_DATE
+-------------------
+2026-12-11 18:55:10
+
+SQL> ALTER SESSION SET CONTAINER = c_20251sen120_patrick_tkm_db;
+
+Session altered.
+
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS con_name FROM dual;
+
+CON_NAME
+--------------------------------
+C_20251SEN120_PATRICK_TKM_DB
+
+SQL> SET SERVEROUTPUT ON
+SQL> 
+SQL> DECLARE
+  2    v_dir CONSTANT VARCHAR2(100) := '/opt/oracle/oradata/XE/c_20251sen120_patrick_tkm_db/';
+  3    PROCEDURE ddl_if_missing(p_ts VARCHAR2, p_sql VARCHAR2) IS
+  4  	 v_cnt NUMBER;
+  5    BEGIN
+  6  	 SELECT COUNT(*) INTO v_cnt FROM dba_tablespaces WHERE tablespace_name = UPPER(p_ts);
+  7  	 IF v_cnt = 0 THEN EXECUTE IMMEDIATE p_sql; DBMS_OUTPUT.PUT_LINE(p_ts || ' created.');
+  8  	 ELSE DBMS_OUTPUT.PUT_LINE(p_ts || ' already exists - skipped.'); END IF;
+  9    END;
+ 10  BEGIN
+ 11    ddl_if_missing('tkm_data', 'CREATE TABLESPACE tkm_data DATAFILE ''' || v_dir || 'tkm_data01.dbf'' SIZE 100M AUTOEXTEND ON NEXT 10M MAXSIZE 1G');
+ 12    ddl_if_missing('tkm_idx',  'CREATE TABLESPACE tkm_idx DATAFILE ''' || v_dir || 'tkm_idx01.dbf'' SIZE 50M AUTOEXTEND ON NEXT 10M MAXSIZE 500M');
+ 13    ddl_if_missing('tkm_temp', 'CREATE TEMPORARY TABLESPACE tkm_temp TEMPFILE ''' || v_dir || 'tkm_temp01.dbf'' SIZE 50M AUTOEXTEND ON NEXT 10M MAXSIZE 500M');
+ 14  END;
+ 15  /
+tkm_data created.
+tkm_idx created.
+tkm_temp created.
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> ALTER USER patrick_admin DEFAULT TABLESPACE tkm_data TEMPORARY TABLESPACE tkm_temp
+  2    QUOTA UNLIMITED ON tkm_data QUOTA UNLIMITED ON tkm_idx;
+
+User altered.
+
+SQL> 
+SQL> SELECT username, default_tablespace, temporary_tablespace FROM dba_users WHERE username = 'PATRICK_ADMIN';
+
+USERNAME        DEFAULT_TABLESPACE TEMPORARY_TABLESPACE
+--------------- ------------------ --------------------
+PATRICK_ADMIN   TKM_DATA           TKM_TEMP
+
+SQL> 
+SQL> SPOOL OFF

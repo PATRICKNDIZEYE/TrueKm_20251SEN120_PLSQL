@@ -1,0 +1,90 @@
+SQL> 
+SQL> ACCEPT admin_pwd CHAR PROMPT 'Password for patrick_admin: ' HIDE
+Password for patrick_admin: 
+SQL> 
+SQL> PROMPT === 1. PDB exists and is open (as SYSDBA in CDB root) ===
+=== 1. PDB exists and is open (as SYSDBA in CDB root) ===
+SQL> CONNECT / AS SYSDBA
+Connected.
+SQL> SELECT name, open_mode, restricted FROM v$pdbs ORDER BY con_id;
+
+NAME                             OPEN_MODE  RES
+-------------------------------- ---------- ---
+PDB$SEED                         READ ONLY  NO
+XEPDB1                           READ WRITE NO
+PA_PDB_20251SEN120               READ WRITE NO
+C_20251SEN120_PATRICK_TKM_DB     READ WRITE NO
+
+SQL> SELECT con_name, state FROM dba_pdb_saved_states;
+
+CON_NAME                         STATE
+-------------------------------- --------------
+XEPDB1                           OPEN
+PA_PDB_20251SEN120               OPEN
+C_20251SEN120_PATRICK_TKM_DB     OPEN
+
+SQL> 
+SQL> PROMPT === 2-6. Checks as patrick_admin inside the PDB ===
+=== 2-6. Checks as patrick_admin inside the PDB ===
+SQL> CONNECT patrick_admin/"&&admin_pwd"@//localhost:1521/c_20251sen120_patrick_tkm_db
+Connected.
+SQL> SELECT USER AS connected_user, SYS_CONTEXT('USERENV','CON_NAME') AS con_name, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS sysdate_now FROM dual;
+
+CONNECTED_USER  CON_NAME                         SYSDATE_NOW
+--------------- -------------------------------- -------------------
+PATRICK_ADMIN   C_20251SEN120_PATRICK_TKM_DB     2026-12-11 18:59:08
+
+SQL> 
+SQL> PROMPT === Admin user default and temporary tablespaces ===
+=== Admin user default and temporary tablespaces ===
+SQL> SELECT username, default_tablespace, temporary_tablespace FROM dba_users WHERE username = 'PATRICK_ADMIN';
+
+USERNAME        DEFAULT_TABLESPACE TEMPORARY_TABLESPACE
+--------------- ------------------ --------------------
+PATRICK_ADMIN   TKM_DATA           TKM_TEMP
+
+SQL> SELECT grantee, granted_role FROM dba_role_privs WHERE grantee = 'PATRICK_ADMIN' AND granted_role = 'DBA';
+
+GRANTEE         GRANTED_ROLE
+--------------- ------------
+PATRICK_ADMIN   DBA
+
+SQL> 
+SQL> PROMPT === Tablespaces: size, autoextend, max size, increment (MB) ===
+=== Tablespaces: size, autoextend, max size, increment (MB) ===
+SQL> SELECT tablespace_name, file_name, ROUND(bytes/1048576) AS size_mb, autoextensible,
+  2  	    ROUND(maxbytes/1048576) AS max_mb, ROUND(increment_by*8192/1048576) AS next_mb
+  3    FROM dba_data_files WHERE tablespace_name IN ('TKM_DATA','TKM_IDX')
+  4  UNION ALL
+  5  SELECT tablespace_name, file_name, ROUND(bytes/1048576), autoextensible,
+  6  	    ROUND(maxbytes/1048576), ROUND(increment_by*8192/1048576)
+  7    FROM dba_temp_files WHERE tablespace_name = 'TKM_TEMP'
+  8   ORDER BY 1;
+
+TABLESPACE_N FILE_NAME                                                                 SIZE_MB AUT     MAX_MB    NEXT_MB
+------------ ---------------------------------------------------------------------- ---------- --- ---------- ----------
+TKM_DATA     /opt/oracle/oradata/XE/c_20251sen120_patrick_tkm_db/tkm_data01.dbf            100 YES       1024         10
+TKM_IDX      /opt/oracle/oradata/XE/c_20251sen120_patrick_tkm_db/tkm_idx01.dbf              50 YES        500         10
+TKM_TEMP     /opt/oracle/oradata/XE/c_20251sen120_patrick_tkm_db/tkm_temp01.dbf             50 YES        500         10
+
+SQL> 
+SQL> PROMPT === Archive log mode (CDB-wide) ===
+=== Archive log mode (CDB-wide) ===
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE
+------------
+ARCHIVELOG
+
+SQL> -- ARCHIVE LOG LIST needs SYSDBA, so reconnect to the root for it.
+SQL> CONNECT / AS SYSDBA
+Connected.
+SQL> ARCHIVE LOG LIST
+Database log mode              Archive Mode
+Automatic archival             Enabled
+Archive destination            USE_DB_RECOVERY_FILE_DEST
+Oldest online log sequence     12
+Next log sequence to archive   14
+Current log sequence           14
+SQL> 
+SQL> SPOOL OFF

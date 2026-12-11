@@ -110,6 +110,34 @@ Click the image or the published link for the interactive version.
 
 [![TrueKm logical ERD](docs/design/erd.png)](docs/design/erd.png)
 
+## Phase III – Database (PDB) creation
+
+- **PDB:** `c_20251sen120_patrick_tkm_db` (in the local Oracle XE 21c container `oracle-xe`)
+- **Admin user:** `patrick_admin` (DBA role; default tablespace `tkm_data`, temporary `tkm_temp`)
+- **Tablespaces:** `tkm_data` 100M (autoextend +10M, max 1G), `tkm_idx` 50M (+10M, max 500M), `tkm_temp` temporary 50M (+10M, max 500M)
+- **Archive log:** ARCHIVELOG enabled on the CDB (local installation only), explained in `04_archive_log.sql`
+
+**Start the environment**
+
+```
+colima start oracle
+docker start oracle-xe
+```
+
+**Run order** (from the repo root; scripts prompt for passwords at run time, none are stored in the repo):
+
+1. `database/setup/01_create_pdb.sql` – create/open/save the PDB and set the EM Express HTTPS port 5520
+2. `database/setup/02_create_user.sql` – create `patrick_admin`, grant DBA
+3. `database/setup/03_tablespaces.sql` – tablespaces, user defaults and quotas
+4. `database/setup/04_archive_log.sql` – show mode, enable ARCHIVELOG (restarts the whole CDB)
+5. `database/setup/05_verify.sql` – verification queries, connects as `patrick_admin`
+
+Example: `sqlplus / as sysdba @database/setup/01_create_pdb.sql` (05 uses `sqlplus /nolog @database/setup/05_verify.sql`). Spooled outputs are in `screenshots/phase3_<nn>_output.txt`.
+
+**EM Express:** https://localhost:5520/em – user `patrick_admin`, password `<your_password>`, container name `c_20251sen120_patrick_tkm_db` if asked.
+
+**Status:** EM Express screenshots are pending; the student will take them.
+
 ## Later sections
 
 | Section | Status |

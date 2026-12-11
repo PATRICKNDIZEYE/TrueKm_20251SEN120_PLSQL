@@ -1,0 +1,59 @@
+SQL> 
+SQL> SELECT TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+RUN_DATE
+-------------------
+2026-12-11 18:55:07
+
+SQL> ALTER SESSION SET CONTAINER = c_20251sen120_patrick_tkm_db;
+
+Session altered.
+
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS con_name FROM dual;
+
+CON_NAME
+--------------------------------
+C_20251SEN120_PATRICK_TKM_DB
+
+SQL> SET SERVEROUTPUT ON
+SQL> 
+SQL> ACCEPT admin_pwd CHAR PROMPT 'Password for patrick_admin (lab convention: your first name): ' HIDE
+Password for patrick_admin (lab convention: your first name): 
+SQL> 
+SQL> DECLARE
+  2    v_cnt NUMBER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO v_cnt FROM dba_users WHERE username = 'PATRICK_ADMIN';
+  5    IF v_cnt = 0 THEN
+  6  	 EXECUTE IMMEDIATE 'CREATE USER patrick_admin IDENTIFIED BY "&&admin_pwd"';
+  7    ELSE
+  8  	 EXECUTE IMMEDIATE 'ALTER USER patrick_admin IDENTIFIED BY "&&admin_pwd"';
+  9    END IF;
+ 10  END;
+ 11  /
+
+PL/SQL procedure successfully completed.
+
+SQL> GRANT DBA TO patrick_admin;
+
+Grant succeeded.
+
+SQL> GRANT CREATE SESSION TO patrick_admin;
+
+Grant succeeded.
+
+SQL> 
+SQL> SELECT username, account_status, default_tablespace, temporary_tablespace FROM dba_users WHERE username = 'PATRICK_ADMIN';
+
+USERNAME        ACCOUNT_ST DEFAULT_TABLESPACE TEMPORARY_TABLESPACE
+--------------- ---------- ------------------ --------------------
+PATRICK_ADMIN   OPEN       SYSTEM             TEMP
+
+SQL> SELECT grantee, granted_role FROM dba_role_privs WHERE grantee = 'PATRICK_ADMIN';
+
+GRANTEE         GRANTED_ROLE
+--------------- ------------
+PATRICK_ADMIN   DBA
+
+SQL> 
+SQL> SPOOL OFF
