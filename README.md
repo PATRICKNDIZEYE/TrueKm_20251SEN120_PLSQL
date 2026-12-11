@@ -152,6 +152,29 @@ EM Express tablespace tree with the datafiles of TKM_DATA (`tkm_data01.dbf`), TK
 
 > **Note:** EM Express 21c shows 'UNLIMITED' in its Max Size column even for the datafiles. The real per-file limits (TKM_DATA 1024 MB, TKM_IDX 500 MB, TKM_TEMP 500 MB, next 10 MB) are shown by dba_data_files/dba_temp_files in screenshots/phase3_05_output.txt.
 
+## Phase IV – Tables, data loading and validation
+
+**Part A – Design and build (done)**
+
+- Final design and justification: [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md) (Phase IV section: tables, 3NF, keys, column dictionary, referential actions, foreign-key decision table, key updates, indexes, views)
+- ERD: [`docs/design/erd.png`](docs/design/erd.png), source [`docs/design/erd.py`](docs/design/erd.py) (reads the data dictionary, so picture and tables cannot drift; run `python3 docs/design/erd.py`). A SQL Developer Data Modeler version (reverse-engineered from the created tables) will be added by the student.
+- DDL, run as `patrick_admin` in `c_20251sen120_patrick_tkm_db` (tables in `TKM_DATA`, indexes in `TKM_IDX`), in this order:
+  1. [`database/ddl/00_drop_all.sql`](database/ddl/00_drop_all.sql) – drop this project's views and tables (re-runnable build)
+  2. [`database/ddl/01_create_tables.sql`](database/ddl/01_create_tables.sql) – 14 tables, parents first
+  3. [`database/ddl/02_constraints.sql`](database/ddl/02_constraints.sql) – named PK, UNIQUE, CHECK and FK constraints (1 CASCADE, 2 SET NULL, 14 NO ACTION)
+  4. [`database/ddl/03_indexes.sql`](database/ddl/03_indexes.sql) – FK, composite and function-based indexes
+  5. [`database/ddl/04_views.sql`](database/ddl/04_views.sql) – `vw_vehicle_history` (WITH READ ONLY), `vw_inspections_per_month`, `vw_alerts_summary`
+  6. [`database/ddl/05_verify_ddl.sql`](database/ddl/05_verify_ddl.sql) – constraint/index/view listing
+- `sh database/ddl/run_all.sh` runs 00–05 and spools the result (password prompted at run time, never stored). Output: [`screenshots/phase4_ddl_output.txt`](screenshots/phase4_ddl_output.txt)
+
+**Part B – Data loading, constraint/cascade tests, view results and execution plans (in progress)**
+
+| Step | Status |
+|------|--------|
+| Staging load, cleaning, load into tables (`database/dml/05–07`) | in progress |
+| Constraint, cascade and validation tests (`database/tests/08–10`) | in progress |
+| View results and index execution plans (before/after) | in progress |
+
 ## Later sections
 
 | Section | Status |
