@@ -84,11 +84,23 @@ docs/presentation/ outline.md
 ```
 Later folders (`database/`, `plsql/`, `queries/`, `tests/`, `innovation/`, `screenshots/`, `docs/design/` ...) will be added in their phases.
 
+## Phase I – Business Process Modeling
+
+### Selected Business Process
+**Vehicle Inspection Recording, Odometer Rollback Detection, and History Verification** — This process models how periodic vehicle inspections and odometer readings are entered by inspectors via the Streamlit interface, validated automatically by Oracle PL/SQL triggers against prior `INSPECTION` records, escalated to compliance officers via `ODOMETER_ALERT` and `AUDIT_LOG` when a lower reading is detected, and retrieved by used-car buyers as a verified history and risk report.
+
+### Modeling Tool Used
+- **Tool:** diagrams.net (draw.io)
+
+### Deliverables
+- **Published Interactive Diagram:** [View TrueKm Business Process Diagram](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&title=Business_Process_Diagram&dark=auto#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D1d5ttdqz6xLeGmROLhM-MBDTJopRWm9QE%26export%3Ddownload)
+- **Diagram PDF:** [docs/business_process/business_process_diagram.pdf](docs/business_process/business_process_diagram.pdf)
+- **One-Page Explanation:** [docs/business_process/business_process_explanation.pdf](docs/business_process/business_process_explanation.pdf)
+
 ## Later sections
 
 | Section | Status |
 |---------|--------|
-| Business process (Phase I) | _to be completed_ |
 | Database design, ERD and data dictionary (Phase II) | _to be completed_ |
 | How to run (scripts in order) | _to be completed_ |
 | PL/SQL, triggers and security summary | _to be completed_ |
