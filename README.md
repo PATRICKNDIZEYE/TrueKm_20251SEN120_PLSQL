@@ -7,11 +7,11 @@
 | **Course** | INSY 8311 — Database Development with PL/SQL |
 | **Instructor** | Eric Maniraguha |
 | **Group** | C |
-| **PDB name** | _to be completed (Phase III)_ |
+| **PDB name** | `c_20251sen120_patrick_tkm_db` |
 | **Repository** | https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL |
 | **Keywords** | odometer fraud, inspection history, vehicle verification |
 
-> Status: **Phase 0 (research, data source, proposal)**. Sections marked _to be completed_ are filled in during later phases.
+> Status: **Phases 0–III are complete**. Sections marked _to be completed_ are filled in during later phases.
 
 ## Problem statement
 
@@ -136,7 +136,21 @@ Example: `sqlplus / as sysdba @database/setup/01_create_pdb.sql` (05 uses `sqlpl
 
 **EM Express:** https://localhost:5520/em – user `patrick_admin`, password `<your_password>`, container name `c_20251sen120_patrick_tkm_db` if asked.
 
-**Status:** EM Express screenshots are pending; the student will take them.
+**EM Express screenshots:**
+
+![EM Express Database Home for the PDB](screenshots/phase3_em_home.png)
+
+EM Express Database Home for `c_20251sen120_patrick_tkm_db`, logged in as `patrick_admin`.
+
+![EM Express Tablespace page](screenshots/phase3_em_tablespaces.png)
+
+EM Express Tablespace page listing SYSAUX, SYSTEM, TEMP, TKM_DATA, TKM_IDX, TKM_TEMP and UNDOTBS1.
+
+![EM Express TKM tablespaces with their datafiles](screenshots/phase3_em_tablespaces_datafiles.png)
+
+EM Express tablespace tree with the datafiles of TKM_DATA (`tkm_data01.dbf`), TKM_IDX (`tkm_idx01.dbf`) and TKM_TEMP (`tkm_temp01.dbf`).
+
+> **Note:** EM Express 21c shows 'UNLIMITED' in its Max Size column even for the datafiles. The real per-file limits (TKM_DATA 1024 MB, TKM_IDX 500 MB, TKM_TEMP 500 MB, next 10 MB) are shown by dba_data_files/dba_temp_files in screenshots/phase3_05_output.txt.
 
 ## Later sections
 
