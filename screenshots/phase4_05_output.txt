@@ -1,0 +1,266 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:17:25
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/05_staging_load.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Load the raw files unchanged into STG_ tables (every column VARCHAR2) through external tables.
+SQL> -- Needs the TKM_RAW_DIR directory from database/setup/06_staging_directory_sys.sql (the only SYS step).
+SQL> -- Raw text is kept as it is (NOTRIM, quotes untouched); cleaning happens in 06_clean.sql.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db. Re-runnable.
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET LINESIZE 200 PAGESIZE 100
+SQL> COLUMN source_file FORMAT A40
+SQL> COLUMN stg_table FORMAT A20
+SQL> 
+SQL> -- Re-runnable: drop earlier external and staging tables
+SQL> BEGIN
+  2    FOR t IN (SELECT table_name FROM user_tables WHERE table_name LIKE 'XT\_%' ESCAPE '\' OR table_name LIKE 'STG\_%' ESCAPE '\') LOOP
+  3  	 EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' PURGE';
+  4    END LOOP;
+  5  END;
+  6  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- External tables (read the files in place; header line skipped)
+SQL> CREATE TABLE xt_test_result (
+  2    test_id VARCHAR2(4000), vehicle_id VARCHAR2(4000), test_date VARCHAR2(4000), test_class_id VARCHAR2(4000),
+  3    test_type VARCHAR2(4000), test_result VARCHAR2(4000), test_mileage VARCHAR2(4000), postcode_area VARCHAR2(4000),
+  4    make VARCHAR2(4000), model VARCHAR2(4000), colour VARCHAR2(4000), fuel_type VARCHAR2(4000),
+  5    cylinder_capacity VARCHAR2(4000), first_use_date VARCHAR2(4000)
+  6  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  7    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  8  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL
+  9  	 (test_id CHAR(4000), vehicle_id CHAR(4000), test_date CHAR(4000), test_class_id CHAR(4000), test_type CHAR(4000),
+ 10  	  test_result CHAR(4000), test_mileage CHAR(4000), postcode_area CHAR(4000), make CHAR(4000), model CHAR(4000),
+ 11  	  colour CHAR(4000), fuel_type CHAR(4000), cylinder_capacity CHAR(4000), first_use_date CHAR(4000)))
+ 12    LOCATION ('mot_test_result_sample.txt')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_test_item (
+  2    test_id VARCHAR2(4000), rfr_id VARCHAR2(4000), rfr_type_code VARCHAR2(4000), location_id VARCHAR2(4000), dangerous_mark VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL
+  6  	 (test_id CHAR(4000), rfr_id CHAR(4000), rfr_type_code CHAR(4000), location_id CHAR(4000), dangerous_mark CHAR(4000)))
+  7    LOCATION ('mot_test_item_sample.txt')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_item_detail (
+  2    rfr_id VARCHAR2(4000), test_class_id VARCHAR2(4000), test_item_id VARCHAR2(4000), minor_item VARCHAR2(4000),
+  3    rfr_deficiency_category VARCHAR2(4000), rfr_desc VARCHAR2(4000), rfr_loc_marker VARCHAR2(4000),
+  4    rfr_insp_manual_desc VARCHAR2(4000), rfr_advisory_text VARCHAR2(4000), test_item_set_section_id VARCHAR2(4000)
+  5  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  6    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  7  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL
+  8  	 (rfr_id CHAR(4000), test_class_id CHAR(4000), test_item_id CHAR(4000), minor_item CHAR(4000),
+  9  	  rfr_deficiency_category CHAR(4000), rfr_desc CHAR(4000), rfr_loc_marker CHAR(4000),
+ 10  	  rfr_insp_manual_desc CHAR(4000), rfr_advisory_text CHAR(4000), test_item_set_section_id CHAR(4000)))
+ 11    LOCATION ('item_detail.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_item_group (
+  2    test_item_id VARCHAR2(4000), test_class_id VARCHAR2(4000), parent_id VARCHAR2(4000), test_item_set_section_id VARCHAR2(4000), item_name VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL (test_item_id CHAR(4000), test_class_id CHAR(4000), parent_id CHAR(4000), test_item_set_section_id CHAR(4000), item_name CHAR(4000)))
+  6    LOCATION ('item_group.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_fuel_type (
+  2    type_code VARCHAR2(4000), fuel_type VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL (type_code CHAR(4000), fuel_type CHAR(4000)))
+  6    LOCATION ('mdr_fuel_types.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_rfr_location (
+  2    id VARCHAR2(4000), lateral VARCHAR2(4000), longitudinal VARCHAR2(4000), vertical VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL (id CHAR(4000), lateral CHAR(4000), longitudinal CHAR(4000), vertical CHAR(4000)))
+  6    LOCATION ('mdr_rfr_location.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_test_outcome (
+  2    result_code VARCHAR2(4000), result VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL (result_code CHAR(4000), result CHAR(4000)))
+  6    LOCATION ('mdr_test_outcome.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE xt_test_type (
+  2    type_code VARCHAR2(4000), test_type VARCHAR2(4000)
+  3  ) ORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY tkm_raw_dir
+  4    ACCESS PARAMETERS (RECORDS DELIMITED BY NEWLINE SKIP 1 NOBADFILE NOLOGFILE NODISCARDFILE
+  5  	 FIELDS TERMINATED BY '|' NOTRIM MISSING FIELD VALUES ARE NULL (type_code CHAR(4000), test_type CHAR(4000)))
+  6    LOCATION ('mdr_test_type.csv')) REJECT LIMIT UNLIMITED;
+
+Table created.
+
+SQL> 
+SQL> -- Staging tables: plain copies, every column VARCHAR2 (no conversion, no trimming)
+SQL> -- file_line_no = position of the row in the file (1 = first data row). Needed because same-date tests of one vehicle
+SQL> -- are ordered by file order when readings are compared (see 07_load_tables.sql). Also VARCHAR2.
+SQL> CREATE TABLE stg_test_result  TABLESPACE TKM_DATA AS SELECT TO_CHAR(ROWNUM) AS file_line_no, x.* FROM xt_test_result x;
+
+Table created.
+
+SQL> CREATE TABLE stg_test_item    TABLESPACE TKM_DATA AS SELECT * FROM xt_test_item;
+
+Table created.
+
+SQL> CREATE TABLE stg_item_detail  TABLESPACE TKM_DATA AS SELECT * FROM xt_item_detail;
+
+Table created.
+
+SQL> CREATE TABLE stg_item_group   TABLESPACE TKM_DATA AS SELECT * FROM xt_item_group;
+
+Table created.
+
+SQL> CREATE TABLE stg_fuel_type    TABLESPACE TKM_DATA AS SELECT * FROM xt_fuel_type;
+
+Table created.
+
+SQL> CREATE TABLE stg_rfr_location TABLESPACE TKM_DATA AS SELECT * FROM xt_rfr_location;
+
+Table created.
+
+SQL> CREATE TABLE stg_test_outcome TABLESPACE TKM_DATA AS SELECT * FROM xt_test_outcome;
+
+Table created.
+
+SQL> CREATE TABLE stg_test_type    TABLESPACE TKM_DATA AS SELECT * FROM xt_test_type;
+
+Table created.
+
+SQL> 
+SQL> -- All staging columns must be VARCHAR2 (expect 0 other types)
+SQL> SELECT COUNT(*) AS non_varchar2_columns FROM user_tab_columns WHERE table_name LIKE 'STG\_%' ESCAPE '\' AND data_type <> 'VARCHAR2';
+
+NON_VARCHAR2_COLUMNS
+--------------------
+                   0
+
+1 row selected.
+
+SQL> 
+SQL> -- Loaded rows vs data rows in the file (file line count minus the header line, from wc -l in the container).
+SQL> -- The expected numbers are the wc -l results shown at the end of this spool (see run_phase4_part2.sh).
+SQL> WITH exp AS (
+  2    SELECT 'STG_TEST_RESULT' AS stg_table, 'mot_test_result_sample.txt' AS source_file, 4815 AS file_data_rows FROM dual UNION ALL
+  3    SELECT 'STG_TEST_ITEM',	  'mot_test_item_sample.txt', 6956 FROM dual UNION ALL
+  4    SELECT 'STG_ITEM_DETAIL',  'lookup/item_detail.csv', 21069 FROM dual UNION ALL
+  5    SELECT 'STG_ITEM_GROUP',   'lookup/item_group.csv', 4136 FROM dual UNION ALL
+  6    SELECT 'STG_FUEL_TYPE',	  'lookup/mdr_fuel_types.csv', 14 FROM dual UNION ALL
+  7    SELECT 'STG_RFR_LOCATION', 'lookup/mdr_rfr_location.csv', 129 FROM dual UNION ALL
+  8    SELECT 'STG_TEST_OUTCOME', 'lookup/mdr_test_outcome.csv', 7 FROM dual UNION ALL
+  9    SELECT 'STG_TEST_TYPE',	  'lookup/mdr_test_type.csv', 6 FROM dual),
+ 10  cnt AS (
+ 11    SELECT 'STG_TEST_RESULT' AS t, COUNT(*) AS n FROM stg_test_result UNION ALL
+ 12    SELECT 'STG_TEST_ITEM',	  COUNT(*) FROM stg_test_item UNION ALL
+ 13    SELECT 'STG_ITEM_DETAIL',  COUNT(*) FROM stg_item_detail UNION ALL
+ 14    SELECT 'STG_ITEM_GROUP',   COUNT(*) FROM stg_item_group UNION ALL
+ 15    SELECT 'STG_FUEL_TYPE',	  COUNT(*) FROM stg_fuel_type UNION ALL
+ 16    SELECT 'STG_RFR_LOCATION', COUNT(*) FROM stg_rfr_location UNION ALL
+ 17    SELECT 'STG_TEST_OUTCOME', COUNT(*) FROM stg_test_outcome UNION ALL
+ 18    SELECT 'STG_TEST_TYPE',	  COUNT(*) FROM stg_test_type)
+ 19  SELECT e.stg_table, e.source_file, e.file_data_rows, c.n AS loaded_rows,
+ 20  	    CASE WHEN e.file_data_rows = c.n THEN 'EQUAL' ELSE 'MISMATCH' END AS check_result
+ 21  FROM exp e JOIN cnt c ON c.t = e.stg_table ORDER BY e.stg_table;
+
+STG_TABLE            SOURCE_FILE                              FILE_DATA_ROWS LOADED_ROWS CHECK_RE
+-------------------- ---------------------------------------- -------------- ----------- --------
+STG_FUEL_TYPE        lookup/mdr_fuel_types.csv                            14          14 EQUAL
+STG_ITEM_DETAIL      lookup/item_detail.csv                            21069       21069 EQUAL
+STG_ITEM_GROUP       lookup/item_group.csv                              4136        4136 EQUAL
+STG_RFR_LOCATION     lookup/mdr_rfr_location.csv                         129         129 EQUAL
+STG_TEST_ITEM        mot_test_item_sample.txt                           6956        6956 EQUAL
+STG_TEST_OUTCOME     lookup/mdr_test_outcome.csv                           7           7 EQUAL
+STG_TEST_RESULT      mot_test_result_sample.txt                         4815        4815 EQUAL
+STG_TEST_TYPE        lookup/mdr_test_type.csv                              6           6 EQUAL
+
+8 rows selected.
+
+SQL> 
+SQL> -- Spot check: first raw rows exactly as loaded
+SQL> COLUMN file_line_no FORMAT A12
+SQL> COLUMN test_id FORMAT A12
+SQL> COLUMN vehicle_id FORMAT A12
+SQL> COLUMN test_mileage FORMAT A12
+SQL> COLUMN make FORMAT A12
+SQL> COLUMN model FORMAT A12
+SQL> COLUMN rfr_id FORMAT A8
+SQL> COLUMN rfr_type_code FORMAT A8
+SQL> COLUMN location_id FORMAT A8
+SQL> COLUMN dangerous_mark FORMAT A8
+SQL> SELECT file_line_no, test_id, vehicle_id, test_date, test_mileage, make, model FROM stg_test_result WHERE ROWNUM <= 3;
+
+FILE_LINE_NO TEST_ID      VEHICLE_ID
+------------ ------------ ------------
+TEST_DATE
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TEST_MILEAGE MAKE         MODEL
+------------ ------------ ------------
+1            603909475    601720007
+2022-01-04
+63026        VAUXHALL     ASTRA
+
+2            1440653179   508780007
+2022-01-04
+50108        CITROEN      C3
+
+3            856657879    594520007
+2022-01-04
+34127        NISSAN       JUKE
+
+
+3 rows selected.
+
+SQL> SELECT * FROM stg_test_item WHERE ROWNUM <= 3;
+
+TEST_ID      RFR_ID   RFR_TYPE LOCATION DANGEROU
+------------ -------- -------- -------- --------
+603909475    30329    P        75       D
+603909475    30329    P        19       D
+603909475    31194    P        13       D
+
+3 rows selected.
+
+SQL> SPOOL OFF
+
+-- wc -l of the raw files inside the container (lines include 1 header line each) --
+  21070 item_detail.csv
+   4137 item_group.csv
+     15 mdr_fuel_types.csv
+    130 mdr_rfr_location.csv
+      8 mdr_test_outcome.csv
+      7 mdr_test_type.csv
+   6957 mot_test_item_sample.txt
+   4816 mot_test_result_sample.txt
+  37140 total
