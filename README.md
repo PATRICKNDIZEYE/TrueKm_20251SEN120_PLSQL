@@ -17,8 +17,6 @@
 
 Used-car buyers are hurt most: they pay for a car whose real mileage they cannot check. Garages and insurers are hurt too, because repair advice and cover depend on a mileage figure that may be false; insurers are already testing photo-based odometer reading (Rosacker et al., 2021). The fraud is simple. A seller rolls the odometer back between two inspections, and there is no single history for the buyer to check. In the EU, up to 50% of cross-border used cars are estimated to have manipulated odometers, adding about €3,000 per car and costing at least €1.31 billion (Heflich, 2018). A database is the fix because readings are recorded over time for each vehicle, and a trigger can catch a new reading that is lower than the previous one. A lower reading can also be a typing error (Wilson et al., 2013), so TrueKm records an alert for review instead of deleting it.
 
-Rwanda context. UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found no age limit on imported light-duty vehicles in Rwanda, and that 5.6 million of 14 million used light-duty vehicles exported by the EU, Japan and the US in 2015–2018 went to Africa. I found no public Rwandan odometer or inspection dataset, so TrueKm uses UK MOT data, which has the same structure a Rwandan inspection centre would produce.
-
 ## Proposed solution
 
 TrueKm is an Oracle PL/SQL database that stores vehicle inspection and odometer records. Triggers and procedures check every new reading against the vehicle's earlier readings and record an alert when a reading is lower. A buyer enters a vehicle ID in a simple web app and gets a verified history report: past tests, readings over time, alerts and a risk level.
@@ -36,6 +34,8 @@ TrueKm is an Oracle PL/SQL database that stores vehicle inspection and odometer 
 5. Build a simple Streamlit app, connected to the Oracle database, that lets a user enter an inspection and view a history report by calling the PL/SQL code.
 
 ## Data source
+
+**Rwanda context and why UK data.** UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found Rwanda had no age limit on imported light-duty vehicles, and that 5.6 million of 14 million used light-duty vehicles exported by the EU, Japan and the US in 2015–2018 went to Africa. I found no public Rwandan odometer or inspection dataset, so TrueKm uses UK MOT data, which has the same structure a Rwandan inspection centre would produce.
 
 UK Department for Transport / DVSA **Anonymised MOT tests and results**, a real dataset of MOT tests with make, model, odometer reading and failure reasons. Link: https://www.data.gov.uk/dataset/e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f/anonymised_mot_test
 Licence on the page: UK Open Government Licence. Contains no names or registration plates. Details, fields and caveats: [data/dataset_card.md](data/dataset_card.md). The full dataset is large (the 2023 results ZIP alone is about 1.2 GB), so a sample will be loaded.

@@ -12,7 +12,6 @@ Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.
 - How the fraud works: the odometer is rolled back between inspections, and the buyer has no single history to check.
 - What it costs: in the EU, up to 50% of cross-border used cars are estimated to have manipulated odometers, about €3,000 per car and at least €1.31 billion in total (Heflich, 2018).
 - Why a database: readings are recorded over time per vehicle, and a trigger can catch a reading lower than the previous one (a lower reading can be a typing error, so it becomes an alert for review; Wilson et al., 2013).
-- Rwanda context: UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found no age limit on imported light-duty vehicles in Rwanda (not a course requirement).
 
 ## Slide 3 — Motivation
 - Why this project: buying a used car is a major purchase and mileage is the first thing buyers check.
@@ -41,7 +40,8 @@ Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.
 - 606755010 | 2023-01-02 | RT | P | 65,810 | TOYOTA PRIUS | 2007-03-28 (same car re-tested: history links by vehicle_id)
 - 484499974 | 2023-01-01 | NT | P | 300,072 | TOYOTA PRIUS | 2008-09-13
 - No names or plates. Caveats: some pre-2022 mileage in km; 0 = missing.
-- Why UK data: I found no public Rwandan odometer or inspection dataset; the UK MOT data has the same structure a Rwandan inspection centre would produce.
+- Why UK data: no public Rwandan odometer or inspection dataset found; UK MOT data has the same structure a Rwandan inspection centre would produce.
+- Rwanda context: UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found no age limit on imported light-duty vehicles in Rwanda (not a course requirement).
 
 ## Slide 7 — Proposed solution and innovation
 - Solution: Oracle database + PL/SQL rules + buyer history report.

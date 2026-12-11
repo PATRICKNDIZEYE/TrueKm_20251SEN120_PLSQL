@@ -7,34 +7,32 @@ GitHub: https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL
 
 Used-car buyers are hurt most: they pay for a car whose real mileage they cannot check. Garages and insurers are hurt too, because repair advice and cover depend on a mileage figure that may be false; insurers are already testing photo-based odometer reading (Rosacker et al., 2021). The fraud is simple. A seller rolls the odometer back between two inspections, and there is no single history for the buyer to check. In the EU, up to 50% of cross-border used cars are estimated to have manipulated odometers, adding about €3,000 per car and costing at least €1.31 billion (Heflich, 2018). A database is the fix because readings are recorded over time for each vehicle, and a trigger can catch a new reading that is lower than the previous one. A lower reading can also be a typing error (Wilson et al., 2013), so TrueKm records an alert for review instead of deleting it.
 
-Rwanda context. UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found no age limit on imported light-duty vehicles in Rwanda, and that 5.6 million of 14 million used light-duty vehicles exported by the EU, Japan and the US in 2015–2018 went to Africa. I found no public Rwandan odometer or inspection dataset, so TrueKm uses UK MOT data, which has the same structure a Rwandan inspection centre would produce.
-
 ## Proposed Solution
 
-TrueKm is an Oracle PL/SQL system that stores inspection and odometer records. When a reading is saved, a trigger compares it with the vehicle's previous reading. A lower reading is blocked or recorded as an alert, and every denied or flagged action goes to an audit log. A buyer enters a vehicle ID in a simple app and gets a history report: tests, readings over time, alerts and a risk level.
+TrueKm is an Oracle PL/SQL system that stores inspection and odometer records. A trigger compares each new reading with the vehicle's previous one; a lower reading is blocked or recorded as an alert, and denied or flagged actions go to an audit log. A buyer enters a vehicle ID in a simple app and gets a history report: tests, readings over time, alerts and a risk level.
 
-**Main objective:** a database that lets a buyer see a verified mileage history. **Specific objectives:** (1) load and validate real MOT data in 3NF tables; (2) implement the rollback trigger; (3) write a package that records inspections, scores risk and builds the report; (4) keep an audit log; (5) connect a Streamlit app.
+**Objectives:** (1) load and validate real MOT data in 3NF tables; (2) implement the rollback trigger; (3) write a package that records inspections, scores risk and builds the report; (4) keep an audit log; (5) connect a Streamlit app.
 
 ## Data Source
 
-Anonymised MOT tests and results, UK Department for Transport (DfT, 2024): real MOT tests, 2005–2023. Licence on the page: UK Open Government Licence. It has no names or registration plates, only an anonymous vehicle ID and postcode area. The 2023 results ZIP is about 1.2 GB, so a sample of a few hundred thousand tests will be loaded. Known issues to handle (see `data/dataset_card.md`): some pre-2022 readings are in kilometres and a zero reading means missing.
-https://www.data.gov.uk/dataset/e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f/anonymised_mot_test
+Anonymised MOT tests and results, UK Department for Transport (DfT, 2024), 2005–2023. Licence on the page: UK Open Government Licence. No names or plates, only an anonymous vehicle ID and postcode area. A sample of the 1.2 GB 2023 file will be loaded. Known issues (see `data/dataset_card.md`): some pre-2022 readings are in kilometres, and zero means missing.
+
+**Why UK data, and Rwanda context.** UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found Rwanda had no age limit on imported light-duty vehicles. I found no public Rwandan odometer or inspection dataset; UK MOT data has the same structure a Rwandan inspection centre would produce.
 
 ## Planned Tables
 
-`VEHICLE`, `VEHICLE_MODEL`, `FUEL_TYPE`, `TEST_CLASS`, `POSTCODE_AREA`, `INSPECTION`, `FAILURE_ITEM`, `REJECTION_REASON`, `ODOMETER_ALERT`, `AUDIT_LOG`. The design will be normalised to 3NF in Phase II.
+`VEHICLE`, lookup tables, `INSPECTION`, `FAILURE_ITEM`, `REJECTION_REASON`, `ODOMETER_ALERT`, `AUDIT_LOG`; normalised to 3NF in Phase II.
 
 ## Planned PL/SQL Features
 
-- **Trigger** on `INSPECTION`: a BEFORE row trigger (Oracle, n.d.) blocks a lower reading when entered through the app and flags it during bulk load.
+- **Trigger** on `INSPECTION` (BEFORE row; Oracle, n.d.): blocks a lower reading from the app, flags it in bulk load.
 - **Procedures:** `record_inspection`, bulk loader, `vehicle_history_report`.
 - **Functions:** `get_last_reading`, `rollback_risk_score`.
-- **Cursor** over a vehicle's tests in date order; **package** `truekm_pkg` grouping the above; **exceptions** for rollback, unknown vehicle, bad unit.
-- **Audit trigger** writing denied and flagged actions to `AUDIT_LOG`.
+- **Cursor**, **package** `truekm_pkg`, named **exceptions**, and an **audit trigger**.
 
 ## Innovation
 
-Option: **User interface.** A Streamlit app (python-oracledb driver) calls the PL/SQL procedures and shows the report. I chose Streamlit over Flask because the app is a form with tables and charts, which Streamlit builds in plain Python without templates or routes. All rules stay in PL/SQL.
+Option: **User interface.** A Streamlit app (python-oracledb driver) calls the PL/SQL procedures and shows the report. Streamlit suits a form with tables and charts in plain Python, unlike Flask which needs templates. All rules stay in PL/SQL.
 
 ## References
 
