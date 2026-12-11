@@ -1,0 +1,119 @@
+SQL> 
+SQL> SELECT TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date, SYS_CONTEXT('USERENV','CON_NAME') AS con_name FROM dual;
+
+RUN_DATE            CON_NAME
+------------------- --------------------------------
+2026-12-11 18:55:21 CDB$ROOT
+
+SQL> PROMPT PDB reference: c_20251sen120_patrick_tkm_db (archiving applies to the whole CDB)
+PDB reference: c_20251sen120_patrick_tkm_db (archiving applies to the whole CDB)
+SQL> 
+SQL> PROMPT === Mode BEFORE ===
+=== Mode BEFORE ===
+SQL> ARCHIVE LOG LIST
+Database log mode              No Archive Mode
+Automatic archival             Disabled
+Archive destination            /opt/oracle/homes/OraDBHome21cXE/dbs/arch
+Oldest online log sequence     12
+Current log sequence           14
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE
+------------
+NOARCHIVELOG
+
+SQL> SELECT name, open_mode FROM v$pdbs ORDER BY con_id;
+
+NAME                             OPEN_MODE
+-------------------------------- ----------
+PDB$SEED                         READ ONLY
+XEPDB1                           READ WRITE
+PA_PDB_20251SEN120               READ WRITE
+C_20251SEN120_PATRICK_TKM_DB     READ WRITE
+
+SQL> 
+SQL> -- Recovery area: this CDB had none configured, so give it one on the data volume (10G; 13G free).
+SQL> ALTER SYSTEM SET db_recovery_file_dest_size = 10G SCOPE=BOTH;
+
+System altered.
+
+SQL> ALTER SYSTEM SET db_recovery_file_dest = '/opt/oracle/oradata/fast_recovery_area' SCOPE=BOTH;
+
+System altered.
+
+SQL> SELECT name, space_limit/1024/1024 AS limit_mb, space_used/1024/1024 AS used_mb FROM v$recovery_file_dest;
+
+NAME                               LIMIT_MB    USED_MB
+-------------------------------- ---------- ----------
+/opt/oracle/oradata/fast_recover      10240          0
+y_area
+
+
+SQL> 
+SQL> SHUTDOWN IMMEDIATE
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+SQL> STARTUP MOUNT
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size                  9686424 bytes
+Variable Size             973078528 bytes
+Database Buffers          620756992 bytes
+Redo Buffers                7090176 bytes
+Database mounted.
+SQL> ALTER DATABASE ARCHIVELOG;
+
+Database altered.
+
+SQL> ALTER DATABASE OPEN;
+
+Database altered.
+
+SQL> 
+SQL> -- Make sure every PDB is open again (saved state normally does this); open any that are still MOUNTED.
+SQL> BEGIN
+  2    FOR r IN (SELECT name FROM v$pdbs WHERE open_mode = 'MOUNTED') LOOP
+  3  	 EXECUTE IMMEDIATE 'ALTER PLUGGABLE DATABASE ' || r.name || ' OPEN';
+  4    END LOOP;
+  5  END;
+  6  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> PROMPT === Mode AFTER ===
+=== Mode AFTER ===
+SQL> ARCHIVE LOG LIST
+Database log mode              Archive Mode
+Automatic archival             Enabled
+Archive destination            USE_DB_RECOVERY_FILE_DEST
+Oldest online log sequence     12
+Next log sequence to archive   14
+Current log sequence           14
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE
+------------
+ARCHIVELOG
+
+SQL> SELECT name, open_mode FROM v$pdbs ORDER BY con_id;
+
+NAME                             OPEN_MODE
+-------------------------------- ----------
+PDB$SEED                         READ ONLY
+XEPDB1                           READ WRITE
+PA_PDB_20251SEN120               READ WRITE
+C_20251SEN120_PATRICK_TKM_DB     READ WRITE
+
+SQL> SELECT con_name, state FROM dba_pdb_saved_states;
+
+CON_NAME                         STATE
+-------------------------------- --------------
+XEPDB1                           OPEN
+PA_PDB_20251SEN120               OPEN
+C_20251SEN120_PATRICK_TKM_DB     OPEN
+
+SQL> 
+SQL> SPOOL OFF
