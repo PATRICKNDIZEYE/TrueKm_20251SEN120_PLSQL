@@ -15,7 +15,9 @@
 
 ## Problem statement
 
-A used-car buyer cannot easily verify a vehicle's real mileage. A seller can wind the odometer back, and the buyer usually sees only the number on the dashboard. Research on cross-border trade in the EU estimates that up to 50% of used cars traded across borders have manipulated odometers, with an average value gain of about €3,000 per car (Heflich, 2018). Public services such as GOV.UK's MOT history show past readings, but they do not check them or warn the buyer when a reading goes down.
+Used-car buyers are hurt most: they pay for a car whose real mileage they cannot check. Garages and insurers are hurt too, because repair advice and cover depend on a mileage figure that may be false; insurers are already testing photo-based odometer reading (Rosacker et al., 2021). The fraud is simple. A seller rolls the odometer back between two inspections, and there is no single history for the buyer to check. In the EU, up to 50% of cross-border used cars are estimated to have manipulated odometers, adding about €3,000 per car and costing at least €1.31 billion (Heflich, 2018). A database is the fix because readings are recorded over time for each vehicle, and a trigger can catch a new reading that is lower than the previous one. A lower reading can also be a typing error (Wilson et al., 2013), so TrueKm records an alert for review instead of deleting it.
+
+Rwanda context. UNEP's 2020 study, as reported by Down To Earth (Pandey, 2020), found no age limit on imported light-duty vehicles in Rwanda, and that 5.6 million of 14 million used light-duty vehicles exported by the EU, Japan and the US in 2015–2018 went to Africa. I found no public Rwandan odometer or inspection dataset, so TrueKm uses UK MOT data, which has the same structure a Rwandan inspection centre would produce.
 
 ## Proposed solution
 
@@ -41,7 +43,7 @@ Licence on the page: UK Open Government Licence. Contains no names or registrati
 ## Innovation
 
 **Option: User interface.** A **Streamlit** app using the **python-oracledb** driver. The app calls the PL/SQL procedures and functions. It only displays data and sends input; the rules (rollback check, alerts, audit) stay in PL/SQL.
-Why Streamlit rather than Flask: the app is a form plus tables and charts, which Streamlit builds in plain Python with no HTML templates or routes. This keeps the effort on the database. Flask is a good fallback if I need finer control of pages. python-oracledb's default Thin mode needs no Oracle Client install (python-oracledb docs).
+Why Streamlit rather than Flask: the app is a form plus tables and charts, which Streamlit builds in plain Python with no HTML templates or routes. This keeps the effort on the database. Flask is a good fallback if I need finer control of pages.
 _Details, run steps and screenshots: to be completed (Phase VII, `innovation/`)._
 
 ## Planned tables (draft, to be normalised in Phase II)
@@ -94,17 +96,15 @@ Later folders (`database/`, `plsql/`, `queries/`, `tests/`, `innovation/`, `scre
 
 ## References (APA)
 
-Department for Transport. (2023). *MOT testing data user guide (post-May 2018)* (Version 5.1) [Data documentation]. https://data.dft.gov.uk/anonymised-mot-test/test_data/mot-testing-data-user-guide-v5.1.odt
-
 Department for Transport. (2024). *Anonymised MOT tests and results* [Data set]. data.gov.uk. https://www.data.gov.uk/dataset/e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f/anonymised_mot_test
 
 GOV.UK. (n.d.). *Check the MOT history of a vehicle*. https://www.gov.uk/check-mot-history
 
 Heflich, A. (2018). *Odometer manipulation in motor vehicles in the EU: European added value assessment* (PE 615.637). European Parliamentary Research Service. https://www.europarl.europa.eu/thinktank/en/document/EPRS_STU(2018)615637
 
-Oracle. (n.d.-a). CREATE TRIGGER statement. In *Oracle Database PL/SQL language reference, 19c*. https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/CREATE-TRIGGER-statement.html
+Oracle. (n.d.). CREATE TRIGGER statement. In *Oracle Database PL/SQL language reference, 19c*. https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/CREATE-TRIGGER-statement.html
 
-Oracle. (n.d.-b). Introduction to the Python driver for Oracle Database. In *python-oracledb documentation*. https://python-oracledb.readthedocs.io/en/latest/user_guide/introduction.html
+Pandey, K. (2020, October 30). Used vehicles on Africa's roads: UN report flags environment concerns. *Down To Earth*. https://www.downtoearth.org.in/amp/story/africa/used-vehicles-on-africa-s-roads-un-report-flags-environment-concerns-74024
 
 Rosacker, T., Prabhudesai, K., Desai, H., Vengateshwaran, N., & Valsaraj, V. (2021). *Automated vehicle odometer reading using SAS for AI & computer vision* (Paper 1132-2021). SAS Institute. https://communities.sas.com/kntur85557/attachments/kntur85557/proceedings-2021/26/2/Paper%201132-2021_Automated%20Vehicle%20Odometer%20Reading%20Using%20SAS%20AI%20&%20Computer%20Vision.pdf
 
