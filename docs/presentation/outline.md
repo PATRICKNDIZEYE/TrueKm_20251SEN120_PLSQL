@@ -1,10 +1,10 @@
 # Presentation Outline — TrueKm (12 slides, Phase 0)
 
-Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.pptx](TrueKm_Phase0_Presentation.pptx), built from this outline (12 slides). Placeholders in square brackets (slide 3 motivation, slide 6 sample records) are still to be filled in.
+Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.pptx](TrueKm_Phase0_Presentation.pptx), built from this outline (12 slides). Slide 3 motivation is a first-person draft for Patrick to edit.
 
 ## Slide 1 — Title
 - TrueKm: Vehicle Inspection History and Odometer Fraud Detection System
-- Patrick Ndizeye · 20251SEN120 · INSY 8311 Database Development with PL/SQL · Instructor Eric Maniraguha
+- Patrick Ndizeye · 20251SEN120 · Group C · INSY 8311 Database Development with PL/SQL · Instructor Eric Maniraguha
 - GitHub: https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL
 
 ## Slide 2 — Background and problem
@@ -16,7 +16,7 @@ Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.
 - Why this project: buying a used car is a major purchase and mileage is the first thing buyers check.
 - Real inspection data exists but is not checked automatically.
 - Fits the course: triggers, procedures, cursors, packages, audit all have a natural job.
-- _[Add the personal reason in your own words.]_
+- Personally: I wanted a project where the database itself protects people, not just stores records, and mileage fraud is a clear case where a rule in a trigger can warn a buyer before they pay.
 
 ## Slide 4 — Objectives
 - **Main:** build an Oracle PL/SQL system that stores inspection history and detects odometer rollback so a buyer sees a verified report.
@@ -32,8 +32,12 @@ Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.
 ## Slide 6 — Data source
 - DfT Anonymised MOT tests and results, data.gov.uk; licence: UK Open Government Licence (as stated on the page).
 - Size: 2005–2023 yearly files; 2023 results ZIP about 1.2 GB; a sample of a few hundred thousand tests will be loaded.
-- Fields: VehicleID, TestDate, TestResult, TestMileage, Make, Model, FuelType, FirstUseDate, PostcodeRegion.
-- Sample records: _[add 3–5 real rows after downloading a small sample in Phase II; none shown yet]_
+- Fields (2023 file header): test_id, vehicle_id, test_date, test_class_id, test_type, test_result, test_mileage, postcode_area, make, model, colour, fuel_type, cylinder_capacity, first_use_date.
+- Sample (real rows, 2023 file; vehicle_id | date | type | result | mileage | make model | first use):
+- 838565361 | 2023-01-02 | NT | P | 179,357 | TOYOTA PRIUS + | 2016-06-17
+- 606755010 | 2023-01-02 | NT | F | 65,810 | TOYOTA PRIUS | 2007-03-28
+- 606755010 | 2023-01-02 | RT | P | 65,810 | TOYOTA PRIUS | 2007-03-28 (same car re-tested: history links by vehicle_id)
+- 484499974 | 2023-01-01 | NT | P | 300,072 | TOYOTA PRIUS | 2008-09-13
 - No names or plates. Caveats: some pre-2022 mileage in km; 0 = missing.
 
 ## Slide 7 — Proposed solution and innovation

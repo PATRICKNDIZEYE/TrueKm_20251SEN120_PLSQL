@@ -6,7 +6,7 @@
 | **Student ID** | 20251SEN120 |
 | **Course** | INSY 8311 — Database Development with PL/SQL |
 | **Instructor** | Eric Maniraguha |
-| **Group** | _[to be filled in]_ |
+| **Group** | C |
 | **PDB name** | _to be completed (Phase III)_ |
 | **Repository** | https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL |
 | **Keywords** | odometer fraud, inspection history, vehicle verification |

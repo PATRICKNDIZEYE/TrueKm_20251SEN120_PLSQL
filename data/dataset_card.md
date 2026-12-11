@@ -12,7 +12,7 @@
 | Coverage | MOT tests 2005–2023 (yearly files). The page says it was last updated 29 February 2024. |
 | Formats | 2017–2023: ZIP of test results and of failure items; 2005–2016: gzipped text. |
 | Size | The page shows no sizes. The HTTP header for `dft_test_result_2023.zip` reports 1,192,881,905 bytes (about 1.2 GB compressed) for that one year. The full dataset is **not** downloaded; TrueKm will load a sample (target: a few hundred thousand tests for a chosen year/class, well above the "few hundred records" minimum). |
-| Local copy | Not downloaded. Future raw samples go in `data/raw/`. |
+| Local copy | Full dataset not downloaded. `data/raw/mot_test_result_2023_first50.txt` holds the header and first 50 rows of the 2023 results file (pipe-delimited), read by streaming the start of the ZIP and stopping. The Phase II sample will also go in `data/raw/`. |
 
 ## Fields (from DfT user guide v5.1, test result file)
 

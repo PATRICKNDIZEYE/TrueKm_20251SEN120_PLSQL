@@ -1,6 +1,6 @@
 # TrueKm: Vehicle Inspection History and Odometer Fraud Detection System
 
-**Patrick Ndizeye · ID 20251SEN120 · INSY 8311 Database Development with PL/SQL · Instructor: Eric Maniraguha · Group: [to be filled in]**
+**Patrick Ndizeye · ID 20251SEN120 · INSY 8311 Database Development with PL/SQL · Instructor: Eric Maniraguha · Group: C**
 GitHub: https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL
 
 ## Problem Statement
