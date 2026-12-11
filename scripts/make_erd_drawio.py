@@ -13,6 +13,7 @@ Step 3  validate: every FK (constraint type R) is an edge with the right delete 
         and the column counts per table match the metadata (and, on a live run,
         an independent count query against dba_*).
 """
+import math
 import re
 import subprocess
 import sys
@@ -147,6 +148,9 @@ def markers(table, c, cons, ccols):
 # --------------------------------------------------------------------------- layout
 W, GAP, X0 = 280, 340, 60
 HDR, ROW = 28, 22
+CHAR_PX = 7.5      # estimated px per character at fontSize=11 (bold names included)
+CELL_PAD = 20      # padding added to every cell width (spacingLeft/Right + safety margin)
+MIN_W = dict(n=120, t=80, m=60)
 PLACE = {  # table -> (column, row)   A = above INSPECTION, B = middle, C = below
     "TEST_OUTCOME": (2, 0), "TEST_TYPE": (3, 0), "RFR_LOCATION": (4, 0),
     "MAKE": (0, 1), "MODEL": (1, 1), "VEHICLE": (2, 1), "INSPECTION": (3, 1),
@@ -186,7 +190,31 @@ LABEL = {
 }
 
 
-def build_layout(cols):
+def est_width(text):
+    """Estimated rendered text width in px (the validator requires cell width >= len*7.5 + 10)."""
+    return len(text) * CHAR_PX + 10
+
+
+def table_widths(cols, cons, ccols):
+    """Per table: widths of the name/type/marker cells (from the longest text) and the total table width."""
+    out = {}
+    for t in TABLES:
+        wn = max([MIN_W["n"]] + [math.ceil(len(c["name"]) * CHAR_PX + CELL_PAD) for c in cols[t]])
+        wt = max([MIN_W["t"]] + [math.ceil(len(type_text(c)) * CHAR_PX + CELL_PAD) for c in cols[t]])
+        wm = max([MIN_W["m"]] + [math.ceil(len(markers(t, c, cons, ccols)) * CHAR_PX + CELL_PAD) for c in cols[t]])
+        w = max(wn + wt + wm, math.ceil(len(t) * 10 + 40))   # header is bold 14 px
+        wn += w - (wn + wt + wm)                              # give any slack to the name cell
+        out[t] = dict(n=wn, t=wt, m=wm, w=w)
+    return out
+
+
+def build_layout(cols, cons, ccols):
+    tw = table_widths(cols, cons, ccols)
+    ncol = max(c for c, _ in PLACE.values()) + 1
+    colw = [max(tw[t]["w"] for t in TABLES if PLACE[t][0] == c) for c in range(ncol)]
+    colx = [X0]
+    for c in range(ncol - 1):
+        colx.append(colx[-1] + colw[c] + GAP)
     height = {t: HDR + ROW * len(cols[t]) for t in TABLES}
     rowh = {r: max(height[t] for t in TABLES if PLACE[t][1] == r) for r in (0, 1, 2)}
     ytop = {0: TOP}
@@ -195,8 +223,8 @@ def build_layout(cols):
     box = {}
     for t in TABLES:
         c, r = PLACE[t]
-        box[t] = dict(x=X0 + c * (W + GAP), y=ytop[r], w=W, h=height[t])
-    return box, ytop, rowh
+        box[t] = dict(x=colx[c], y=ytop[r], w=tw[t]["w"], h=height[t])
+    return box, ytop, rowh, tw, colx[-1] + colw[-1]
 
 
 def side_point(b, side, off):
@@ -220,7 +248,7 @@ class Ids:
 
 
 def build(cols, cons, ccols):
-    box, ytop, rowh = build_layout(cols)
+    box, ytop, rowh, tw, right_edge = build_layout(cols, cons, ccols)
     fks = [k for k in cons if k["type"] == "R"]
     pks = {k["table"]: ccols[(k["table"], k["name"])] for k in cons if k["type"] == "P"}
     cells = []
@@ -249,10 +277,10 @@ def build(cols, cons, ccols):
             mk = markers(t, c, cons, ccols)
             is_pk = "PK" in mk.split()
             fs = "fontStyle=1;" if is_pk else ""
-            base = "text;html=0;align=left;verticalAlign=middle;spacingLeft=6;whiteSpace=nowrap;overflow=hidden;fontSize=11;" + fs
-            vertex(f"{tid[t]}_r{i}_n", c["name"], base, 0, y, 130, ROW, tid[t])
-            vertex(f"{tid[t]}_r{i}_t", type_text(c), base + "fontColor=#444444;", 130, y, 90, ROW, tid[t])
-            vertex(f"{tid[t]}_r{i}_m", mk, base.replace("align=left", "align=right") + "fontColor=#b85450;spacingRight=6;", 220, y, 60, ROW, tid[t])
+            base = "text;html=0;align=left;verticalAlign=middle;spacingLeft=6;whiteSpace=nowrap;overflow=visible;fontSize=11;" + fs
+            vertex(f"{tid[t]}_r{i}_n", c["name"], base, 0, y, tw[t]["n"], ROW, tid[t])
+            vertex(f"{tid[t]}_r{i}_t", type_text(c), base + "fontColor=#444444;", tw[t]["n"], y, tw[t]["t"], ROW, tid[t])
+            vertex(f"{tid[t]}_r{i}_m", mk, base.replace("align=left", "align=right") + "fontColor=#b85450;spacingRight=6;", tw[t]["n"] + tw[t]["t"], y, tw[t]["m"], ROW, tid[t])
 
     # edges
     for k in sorted(fks, key=lambda k: k["name"]):
@@ -325,7 +353,7 @@ def build(cols, cons, ccols):
                lx + 12, ly + 10 + i * 24, 876, 24)
     legend_rect = dict(x=lx, y=ly, w=900, h=lh)
 
-    total_w = X0 + 7 * W + 6 * GAP + 400
+    total_w = right_edge + 400
     total_h = ytop[2] + max(rowh[2], lh) + 120
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<mxfile host="app.diagrams.net" agent="make_erd_drawio.py" version="24.0.0">\n'
@@ -376,6 +404,25 @@ def validate(cols, cons, ccols, box, paths, legend_rect, live=None):
         if order != [c["name"] for c in cols[t]]:
             ok = False
             print("    column ORDER mismatch in", t)
+
+    # cell widths: every name/type/marker cell must fit its estimated text width
+    short = []
+    nrows = 0
+    for c in cells.values():
+        cid = c.get("id")
+        if c.get("vertex") == "1" and re.search(r"_r\d+_[ntm]$", cid):
+            nrows += 1
+            w = float(c.find("mxGeometry").get("width"))
+            need = est_width(c.get("value") or "")
+            if w < need:
+                short.append((cid, c.get("value"), w, need))
+    print(f"row cells checked for width >= len*{CHAR_PX}+10: {nrows}; too narrow: {short or 'none'}")
+    ok &= nrows > 0 and not short
+    for t in TABLES:   # the three cells must exactly tile the table width
+        rr = [c.find("mxGeometry") for c in cells.values() if c.get("parent") == "t_" + t and re.search(r"_r0_[ntm]$", c.get("id"))]
+        if sum(float(g.get("width")) for g in rr) != box[t]["w"]:
+            ok = False
+            print("  cell widths do not tile table", t)
 
     # FKs
     fks = [k for k in cons if k["type"] == "R"]
