@@ -1,0 +1,308 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:17:55
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/07_load_tables.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Load the final tables from the CLN_ tables, parents first, set-based (INSERT ... SELECT, no row loops).
+SQL> -- Sets inspection status (VERIFIED/FLAGGED) and creates ODOMETER_ALERT rows from the reading history.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db after 06_clean.sql. Re-runnable (it empties the tables first).
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET SERVEROUTPUT ON
+SQL> SET LINESIZE 220 PAGESIZE 100
+SQL> COLUMN step_desc FORMAT A112
+SQL> COLUMN table_name FORMAT A18
+SQL> COLUMN username FORMAT A22
+SQL> COLUMN note FORMAT A60
+SQL> 
+SQL> -- Re-runnable: delete children before parents (identity counters keep counting; that is harmless)
+SQL> DELETE FROM odometer_alert;
+
+11 rows deleted.
+
+SQL> DELETE FROM failure_item;
+
+6939 rows deleted.
+
+SQL> DELETE FROM inspection;
+
+4815 rows deleted.
+
+SQL> DELETE FROM audit_log;
+
+0 rows deleted.
+
+SQL> DELETE FROM app_user;
+
+3 rows deleted.
+
+SQL> DELETE FROM vehicle;
+
+2162 rows deleted.
+
+SQL> DELETE FROM model;
+
+495 rows deleted.
+
+SQL> DELETE FROM make;
+
+61 rows deleted.
+
+SQL> DELETE FROM rejection_reason;
+
+7505 rows deleted.
+
+SQL> DELETE FROM test_item;
+
+1273 rows deleted.
+
+SQL> DELETE FROM rfr_location;
+
+129 rows deleted.
+
+SQL> DELETE FROM test_outcome;
+
+7 rows deleted.
+
+SQL> DELETE FROM test_type;
+
+6 rows deleted.
+
+SQL> DELETE FROM fuel_type;
+
+14 rows deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> DELETE FROM clean_log WHERE phase = 'LOAD';
+
+0 rows deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> DECLARE
+  2    n NUMBER; n_src NUMBER;
+  3    PROCEDURE step(p_desc VARCHAR2, p_table VARCHAR2, p_src NUMBER, p_n NUMBER) IS
+  4    BEGIN
+  5  	 log_step('LOAD', p_desc, p_table, p_src, p_n, p_n);
+  6    END;
+  7  BEGIN
+  8    -- Level 0: lookups (no parents)
+  9    INSERT INTO fuel_type SELECT fuel_type_code, fuel_type_name FROM cln_fuel_type;
+ 10    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_fuel_type;
+ 11    step('L1 FUEL_TYPE from CLN_FUEL_TYPE', 'FUEL_TYPE', n_src, n);
+ 12    INSERT INTO test_type SELECT test_type_code, test_type_name FROM cln_test_type;
+ 13    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_test_type;
+ 14    step('L2 TEST_TYPE from CLN_TEST_TYPE', 'TEST_TYPE', n_src, n);
+ 15    INSERT INTO test_outcome SELECT test_outcome_code, outcome_name FROM cln_test_outcome;
+ 16    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_test_outcome;
+ 17    step('L3 TEST_OUTCOME from CLN_TEST_OUTCOME', 'TEST_OUTCOME', n_src, n);
+ 18    INSERT INTO rfr_location SELECT location_id, lateral, longitudinal, vertical FROM cln_rfr_location;
+ 19    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_rfr_location;
+ 20    step('L4 RFR_LOCATION from CLN_RFR_LOCATION', 'RFR_LOCATION', n_src, n);
+ 21    -- Defect catalogue: TEST_ITEM refers to itself (parent, section); one statement, checked at its end
+ 22    INSERT INTO test_item (test_item_id, parent_test_item_id, item_name, section_id)
+ 23    SELECT test_item_id, parent_test_item_id, item_name, section_id FROM cln_item_group;
+ 24    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_item_group;
+ 25    step('L5 TEST_ITEM from CLN_ITEM_GROUP (self-referencing parent/section)', 'TEST_ITEM', n_src, n);
+ 26    INSERT INTO rejection_reason (rfr_id, test_item_id, deficiency_category, rfr_desc, inspection_manual_desc, advisory_text, is_minor_item, has_location_marker)
+ 27    SELECT rfr_id, test_item_id, deficiency_category, rfr_desc, inspection_manual_desc, advisory_text, is_minor_item, has_location_marker FROM cln_item_detail;
+ 28    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_item_detail;
+ 29    step('L6 REJECTION_REASON from CLN_ITEM_DETAIL', 'REJECTION_REASON', n_src, n);
+ 30  
+ 31    -- Level 1: make -> model -> vehicle
+ 32    INSERT INTO make (make_name) SELECT DISTINCT make FROM cln_test_result ORDER BY make;
+ 33    n := SQL%ROWCOUNT; SELECT COUNT(DISTINCT make) INTO n_src FROM cln_test_result;
+ 34    step('L7 MAKE: distinct cleaned make names', 'MAKE', n_src, n);
+ 35    INSERT INTO model (make_id, model_name)
+ 36    SELECT mk.make_id, d.model FROM (SELECT DISTINCT make, model FROM cln_test_result) d JOIN make mk ON mk.make_name = d.make
+ 37    ORDER BY mk.make_id, d.model;
+ 38    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM (SELECT DISTINCT make, model FROM cln_test_result);
+ 39    step('L8 MODEL: distinct (make, model) pairs', 'MODEL', n_src, n);
+ 40    -- Vehicle attributes never vary per vehicle (checked in step C1 of 10_validation.sql), so MAX() just picks the single value
+ 41    INSERT INTO vehicle (dft_vehicle_id, model_id, fuel_type_code, colour, cylinder_capacity, first_use_date)
+ 42    SELECT r.vehicle_id, MAX(md.model_id), MAX(r.fuel_type), MAX(r.colour), MAX(r.cylinder_capacity), MAX(r.first_use_date)
+ 43    FROM cln_test_result r
+ 44    JOIN make mk ON mk.make_name = r.make
+ 45    JOIN model md ON md.make_id = mk.make_id AND md.model_name = r.model
+ 46    GROUP BY r.vehicle_id ORDER BY r.vehicle_id;
+ 47    n := SQL%ROWCOUNT; SELECT COUNT(DISTINCT vehicle_id) INTO n_src FROM cln_test_result;
+ 48    step('L9 VEHICLE: one row per distinct DfT vehicle_id', 'VEHICLE', n_src, n);
+ 49  
+ 50    -- Demo users (one per role). Not from the raw data; usernames start with demo_
+ 51    INSERT INTO app_user (username, role) VALUES ('demo_inspector',	'INSPECTOR');
+ 52    INSERT INTO app_user (username, role) VALUES ('demo_compliance', 'COMPLIANCE_OFFICER');
+ 53    INSERT INTO app_user (username, role) VALUES ('demo_buyer',	'BUYER');
+ 54    SELECT COUNT(*) INTO n FROM app_user;
+ 55    step('L10 APP_USER: 3 DEMO users, one per role (not raw data)', 'APP_USER', 3, n);
+ 56  
+ 57    -- Level 2: inspections. Status is set from history: compare each valid reading with the previous valid
+ 58    -- reading of the same vehicle, ordered by test_date, and for tests on the same date by their order in the raw
+ 59    -- file (file_line_no; the dataset card's rule: test_ids are anonymised and are not chronological). A lower reading = FLAGGED, else VERIFIED.
+ 60    INSERT INTO inspection (dft_test_id, vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, odometer_reading, postcode_area, status)
+ 61    SELECT x.test_id, v.vehicle_id, x.test_type, x.test_result, x.test_date, x.test_class_id, x.test_mileage, x.postcode_area,
+ 62  	      CASE WHEN x.test_mileage IS NOT NULL AND x.prev_reading IS NOT NULL AND x.test_mileage < x.prev_reading THEN 'FLAGGED' ELSE 'VERIFIED' END
+ 63    FROM (SELECT r.*,
+ 64  		    LAST_VALUE(r.test_mileage IGNORE NULLS) OVER (PARTITION BY r.vehicle_id ORDER BY r.test_date, r.file_line_no
+ 65  			       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_reading
+ 66  	     FROM cln_test_result r) x
+ 67    JOIN vehicle v ON v.dft_vehicle_id = x.vehicle_id
+ 68    ORDER BY x.test_date, x.file_line_no;
+ 69    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_test_result;
+ 70    step('L11 INSPECTION: one row per test, status VERIFIED/FLAGGED from history', 'INSPECTION', n_src, n);
+ 71    SELECT COUNT(*) INTO n FROM inspection WHERE status = 'FLAGGED';
+ 72    step('L12 inspections set to FLAGGED (reading lower than previous valid reading)', 'INSPECTION', n, n);
+ 73  
+ 74    -- Level 3: alerts (flagged inspection + the previous inspection that had a valid reading) and failure items
+ 75    INSERT INTO odometer_alert (flagged_inspection_id, previous_inspection_id, status)
+ 76    SELECT inspection_id, prev_id, 'OPEN'
+ 77    FROM (SELECT i.inspection_id, i.status,
+ 78  		    LAST_VALUE(CASE WHEN i.odometer_reading IS NOT NULL THEN i.inspection_id END IGNORE NULLS)
+ 79  		      OVER (PARTITION BY i.vehicle_id ORDER BY i.test_date, i.inspection_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_id
+ 80  	     FROM inspection i)
+ 81    WHERE status = 'FLAGGED';
+ 82    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM inspection WHERE status = 'FLAGGED';
+ 83    step('L13 ODOMETER_ALERT: one OPEN alert per FLAGGED inspection', 'ODOMETER_ALERT', n_src, n);
+ 84    INSERT INTO failure_item (inspection_id, rfr_id, location_id, rfr_type_code, is_dangerous)
+ 85    SELECT i.inspection_id, t.rfr_id, t.location_id, t.rfr_type_code, t.is_dangerous
+ 86    FROM cln_test_item t JOIN inspection i ON i.dft_test_id = t.test_id
+ 87    ORDER BY i.inspection_id, t.rfr_id, t.location_id;
+ 88    n := SQL%ROWCOUNT; SELECT COUNT(*) INTO n_src FROM cln_test_item;
+ 89    step('L14 FAILURE_ITEM: CLN_TEST_ITEM rows joined to their inspection', 'FAILURE_ITEM', n_src, n);
+ 90    COMMIT;
+ 91  END;
+ 92  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- AUDIT_LOG gets no seed rows: it is append-only and will be filled by the triggers of the PL/SQL phase.
+SQL> SELECT 'AUDIT_LOG rows (none seeded by design)' AS note, COUNT(*) AS n FROM audit_log;
+
+NOTE                                                                  N
+------------------------------------------------------------ ----------
+AUDIT_LOG rows (none seeded by design)                                0
+
+1 row selected.
+
+SQL> SELECT user_id, username, role, is_active, 'DEMO DATA' AS note FROM app_user ORDER BY user_id;
+
+   USER_ID USERNAME               ROLE                 I NOTE
+---------- ---------------------- -------------------- - ------------------------------------------------------------
+        18 demo_inspector         INSPECTOR            Y DEMO DATA
+        19 demo_compliance        COMPLIANCE_OFFICER   Y DEMO DATA
+        20 demo_buyer             BUYER                Y DEMO DATA
+
+3 rows selected.
+
+SQL> 
+SQL> -- Load log
+SQL> SELECT step_no, phase, step_desc, table_name, rows_before, rows_after, rows_changed FROM clean_log WHERE phase = 'LOAD' ORDER BY step_no;
+
+   STEP_NO PHASE  STEP_DESC                                                                                                        TABLE_NAME         ROWS_BEFORE ROWS_AFTER ROWS_CHANGED
+---------- ------ ---------------------------------------------------------------------------------------------------------------- ------------------ ----------- ---------- ------------
+        20 LOAD   L1 FUEL_TYPE from CLN_FUEL_TYPE                                                                                  FUEL_TYPE                   14         14           14
+        21 LOAD   L2 TEST_TYPE from CLN_TEST_TYPE                                                                                  TEST_TYPE                    6          6            6
+        22 LOAD   L3 TEST_OUTCOME from CLN_TEST_OUTCOME                                                                            TEST_OUTCOME                 7          7            7
+        23 LOAD   L4 RFR_LOCATION from CLN_RFR_LOCATION                                                                            RFR_LOCATION               129        129          129
+        24 LOAD   L5 TEST_ITEM from CLN_ITEM_GROUP (self-referencing parent/section)                                               TEST_ITEM                 1273       1273         1273
+        25 LOAD   L6 REJECTION_REASON from CLN_ITEM_DETAIL                                                                         REJECTION_REASON          7505       7505         7505
+        26 LOAD   L7 MAKE: distinct cleaned make names                                                                             MAKE                        61         61           61
+        27 LOAD   L8 MODEL: distinct (make, model) pairs                                                                           MODEL                      495        495          495
+        28 LOAD   L9 VEHICLE: one row per distinct DfT vehicle_id                                                                  VEHICLE                   2162       2162         2162
+        29 LOAD   L10 APP_USER: 3 DEMO users, one per role (not raw data)                                                          APP_USER                     3          3            3
+        30 LOAD   L11 INSPECTION: one row per test, status VERIFIED/FLAGGED from history                                           INSPECTION                4815       4815         4815
+        31 LOAD   L12 inspections set to FLAGGED (reading lower than previous valid reading)                                       INSPECTION                  11         11           11
+        32 LOAD   L13 ODOMETER_ALERT: one OPEN alert per FLAGGED inspection                                                        ODOMETER_ALERT              11         11           11
+        33 LOAD   L14 FAILURE_ITEM: CLN_TEST_ITEM rows joined to their inspection                                                  FAILURE_ITEM              6939       6939         6939
+
+14 rows selected.
+
+SQL> 
+SQL> -- Alerts: each flagged inspection must be FLAGGED with a lower reading than the previous inspection
+SQL> COLUMN vehicle FORMAT 9999999999
+SQL> SELECT a.alert_id, v.dft_vehicle_id AS vehicle, f.inspection_id AS flagged_id, f.test_date AS flagged_date, f.odometer_reading AS flagged_reading,
+  2  	    f.status AS flagged_status, p.inspection_id AS previous_id, p.test_date AS previous_date, p.odometer_reading AS previous_reading,
+  3  	    p.odometer_reading - f.odometer_reading AS drop_miles, a.status AS alert_status
+  4  FROM odometer_alert a
+  5  JOIN inspection f ON f.inspection_id = a.flagged_inspection_id
+  6  JOIN inspection p ON p.inspection_id = a.previous_inspection_id
+  7  JOIN vehicle v ON v.vehicle_id = f.vehicle_id
+  8  ORDER BY a.alert_id;
+
+  ALERT_ID     VEHICLE FLAGGED_ID FLAGGED_DATE       FLAGGED_READING FLAGGED_ST PREVIOUS_ID PREVIOUS_DATE      PREVIOUS_READING DROP_MILES ALERT_STATUS
+---------- ----------- ---------- ------------------ --------------- ---------- ----------- ------------------ ---------------- ---------- ---------------
+        75   176040007      18719 13-OCT-23                    48942 FLAGGED          16261 15-OCT-22                     68572      19630 OPEN
+        76   202900007      18931 08-NOV-23                     7388 FLAGGED          18893 03-NOV-23                      7389          1 OPEN
+        77   317060007      14523 17-JAN-22                    36926 FLAGGED          14522 17-JAN-22                     39926       3000 OPEN
+        78   427420007      17122 21-FEB-23                    46491 FLAGGED          17121 21-FEB-23                     46941        450 OPEN
+        79   543620007      18273 19-AUG-23                    12324 FLAGGED          18261 17-AUG-23                    123123     110799 OPEN
+        80   703420007      17230 07-MAR-23                    34710 FLAGGED          14745 18-FEB-22                     58975      24265 OPEN
+        81   948180007      18475 13-SEP-23                    81001 FLAGGED          18464 12-SEP-23                    130333      49332 OPEN
+        82   977280007      17697 17-MAY-23                    47264 FLAGGED          15460 15-JUN-22                     80921      33657 OPEN
+        83  1138540007      19030 21-NOV-23                      375 FLAGGED          16663 12-DEC-22                      1144        769 OPEN
+        84  1174160007      16450 09-NOV-22                   178578 FLAGGED          16348 26-OCT-22                    287384     108806 OPEN
+        85  1469040007      18318 26-AUG-23                    26163 FLAGGED          15905 31-AUG-22                    120012      93849 OPEN
+
+11 rows selected.
+
+SQL> SELECT COUNT(*) AS alerts, SUM(CASE WHEN f.status = 'FLAGGED' AND f.odometer_reading < p.odometer_reading THEN 1 ELSE 0 END) AS alerts_with_lower_reading
+  2  FROM odometer_alert a JOIN inspection f ON f.inspection_id = a.flagged_inspection_id JOIN inspection p ON p.inspection_id = a.previous_inspection_id;
+
+    ALERTS ALERTS_WITH_LOWER_READING
+---------- -------------------------
+        11                        11
+
+1 row selected.
+
+SQL> SELECT status, COUNT(*) AS inspections FROM inspection GROUP BY status ORDER BY status;
+
+STATUS     INSPECTIONS
+---------- -----------
+FLAGGED             11
+VERIFIED          4804
+
+2 rows selected.
+
+SQL> 
+SQL> -- Final row counts
+SQL> SELECT 'FUEL_TYPE' AS table_name, COUNT(*) AS n FROM fuel_type UNION ALL SELECT 'TEST_TYPE', COUNT(*) FROM test_type UNION ALL
+  2  SELECT 'TEST_OUTCOME', COUNT(*) FROM test_outcome UNION ALL SELECT 'RFR_LOCATION', COUNT(*) FROM rfr_location UNION ALL
+  3  SELECT 'TEST_ITEM', COUNT(*) FROM test_item UNION ALL SELECT 'REJECTION_REASON', COUNT(*) FROM rejection_reason UNION ALL
+  4  SELECT 'MAKE', COUNT(*) FROM make UNION ALL SELECT 'MODEL', COUNT(*) FROM model UNION ALL SELECT 'VEHICLE', COUNT(*) FROM vehicle UNION ALL
+  5  SELECT 'APP_USER', COUNT(*) FROM app_user UNION ALL SELECT 'INSPECTION', COUNT(*) FROM inspection UNION ALL
+  6  SELECT 'FAILURE_ITEM', COUNT(*) FROM failure_item UNION ALL SELECT 'ODOMETER_ALERT', COUNT(*) FROM odometer_alert UNION ALL
+  7  SELECT 'AUDIT_LOG', COUNT(*) FROM audit_log;
+
+TABLE_NAME                  N
+------------------ ----------
+FUEL_TYPE                  14
+TEST_TYPE                   6
+TEST_OUTCOME                7
+RFR_LOCATION              129
+TEST_ITEM                1273
+REJECTION_REASON         7505
+MAKE                       61
+MODEL                     495
+VEHICLE                  2162
+APP_USER                    3
+INSPECTION               4815
+FAILURE_ITEM             6939
+ODOMETER_ALERT             11
+AUDIT_LOG                   0
+
+14 rows selected.
+
+SQL> SPOOL OFF

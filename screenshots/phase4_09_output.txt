@@ -1,0 +1,225 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:18:25
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/09_cascade_tests.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Show the three delete rules: CASCADE (failure_item), SET NULL (inspection.recorded_by_user_id) and NO ACTION
+SQL> -- (vehicle, flagged inspection). Everything runs in one transaction and ends with ROLLBACK, so row counts are unchanged.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db after 07_load_tables.sql. Safe to re-run.
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET LINESIZE 220 PAGESIZE 100
+SQL> SET AUTOCOMMIT OFF
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> COLUMN delete_rule FORMAT A12
+SQL> COLUMN constraint_name FORMAT A40
+SQL> COLUMN table_name FORMAT A16
+SQL> COLUMN username FORMAT A20
+SQL> 
+SQL> PROMPT === Row counts before ===
+=== Row counts before ===
+SQL> SELECT (SELECT COUNT(*) FROM vehicle) vehicles, (SELECT COUNT(*) FROM inspection) inspections, (SELECT COUNT(*) FROM failure_item) failure_items,
+  2  	    (SELECT COUNT(*) FROM odometer_alert) alerts, (SELECT COUNT(*) FROM app_user) app_users FROM dual;
+
+  VEHICLES INSPECTIONS FAILURE_ITEMS     ALERTS  APP_USERS
+---------- ----------- ------------- ---------- ----------
+      2162        4815          6939         11          3
+
+1 row selected.
+
+SQL> SELECT table_name, constraint_name, delete_rule FROM user_constraints WHERE constraint_type = 'R' AND delete_rule <> 'NO ACTION' ORDER BY delete_rule, table_name;
+
+TABLE_NAME       CONSTRAINT_NAME                          DELETE_RULE
+---------------- ---------------------------------------- ------------
+FAILURE_ITEM     FK_FAILURE_ITEM_INSPECTION               CASCADE
+INSPECTION       FK_INSPECTION_APP_USER                   SET NULL
+ODOMETER_ALERT   FK_ODOMETER_ALERT_APP_USER               SET NULL
+
+3 rows selected.
+
+SQL> 
+SQL> PROMPT === 1. ON DELETE CASCADE: delete an inspection, its failure items go with it ===
+=== 1. ON DELETE CASCADE: delete an inspection, its failure items go with it ===
+SQL> -- pick an inspection with failure items that is not referenced by an alert
+SQL> COLUMN pick_id NEW_VALUE pick_id NOPRINT
+SQL> SELECT MIN(f.inspection_id) AS pick_id FROM failure_item f
+  2   WHERE NOT EXISTS (SELECT 1 FROM odometer_alert a WHERE f.inspection_id IN (a.flagged_inspection_id, a.previous_inspection_id, NVL(a.corrected_inspection_id, -1)));
+
+
+
+
+1 row selected.
+
+SQL> PROMPT BEFORE: inspection and its failure items
+BEFORE: inspection and its failure items
+SQL> SELECT inspection_id, dft_test_id, test_date, status, (SELECT COUNT(*) FROM failure_item f WHERE f.inspection_id = i.inspection_id) AS failure_items
+  2  FROM inspection i WHERE inspection_id = &pick_id;
+
+INSPECTION_ID DFT_TEST_ID TEST_DATE          STATUS     FAILURE_ITEMS
+------------- ----------- ------------------ ---------- -------------
+        14450   603909475 04-JAN-22          VERIFIED               3
+
+1 row selected.
+
+SQL> DELETE FROM inspection WHERE inspection_id = &pick_id;
+
+1 row deleted.
+
+SQL> PROMPT AFTER: inspection gone, failure items gone (CASCADE)
+AFTER: inspection gone, failure items gone (CASCADE)
+SQL> SELECT (SELECT COUNT(*) FROM inspection WHERE inspection_id = &pick_id) AS inspection_rows,
+  2  	    (SELECT COUNT(*) FROM failure_item WHERE inspection_id = &pick_id) AS failure_item_rows FROM dual;
+
+INSPECTION_ROWS FAILURE_ITEM_ROWS
+--------------- -----------------
+              0                 0
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === 2. ON DELETE SET NULL: delete a user who recorded an inspection; the inspection stays, recorded_by becomes NULL ===
+=== 2. ON DELETE SET NULL: delete a user who recorded an inspection; the inspection stays, recorded_by becomes NULL ===
+SQL> INSERT INTO app_user (username, role) VALUES ('demo_temp_inspector', 'INSPECTOR');
+
+1 row created.
+
+SQL> UPDATE inspection SET recorded_by_user_id = (SELECT user_id FROM app_user WHERE username = 'demo_temp_inspector')
+  2   WHERE inspection_id = (SELECT MIN(inspection_id) FROM inspection);
+
+1 row updated.
+
+SQL> PROMPT BEFORE: the inspection points at the user
+BEFORE: the inspection points at the user
+SQL> SELECT i.inspection_id, i.recorded_by_user_id, u.username FROM inspection i JOIN app_user u ON u.user_id = i.recorded_by_user_id;
+
+INSPECTION_ID RECORDED_BY_USER_ID USERNAME
+------------- ------------------- --------------------
+        14451                  24 demo_temp_inspector
+
+1 row selected.
+
+SQL> DELETE FROM app_user WHERE username = 'demo_temp_inspector';
+
+1 row deleted.
+
+SQL> PROMPT AFTER: user deleted, inspection still there with recorded_by_user_id NULL
+AFTER: user deleted, inspection still there with recorded_by_user_id NULL
+SQL> SELECT inspection_id, recorded_by_user_id, status FROM inspection WHERE inspection_id = (SELECT MIN(inspection_id) FROM inspection);
+
+INSPECTION_ID RECORDED_BY_USER_ID STATUS
+------------- ------------------- ----------
+        14451                     VERIFIED
+
+1 row selected.
+
+SQL> SELECT COUNT(*) AS temp_user_rows FROM app_user WHERE username = 'demo_temp_inspector';
+
+TEMP_USER_ROWS
+--------------
+             0
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === 3. NO ACTION (restrict): deleting a parent that still has children is refused ===
+=== 3. NO ACTION (restrict): deleting a parent that still has children is refused ===
+SQL> PROMPT 3a. vehicle with inspections (expect ORA-02292 on FK_INSPECTION_VEHICLE)
+3a. vehicle with inspections (expect ORA-02292 on FK_INSPECTION_VEHICLE)
+SQL> COLUMN veh_id NEW_VALUE veh_id NOPRINT
+SQL> SELECT MIN(vehicle_id) AS veh_id FROM inspection;
+
+
+
+
+1 row selected.
+
+SQL> SELECT vehicle_id, (SELECT COUNT(*) FROM inspection i WHERE i.vehicle_id = v.vehicle_id) AS inspections FROM vehicle v WHERE vehicle_id = &veh_id;
+
+VEHICLE_ID INSPECTIONS
+---------- -----------
+      6487           2
+
+1 row selected.
+
+SQL> DELETE FROM vehicle WHERE vehicle_id = &veh_id;
+DELETE FROM vehicle WHERE vehicle_id =       6487
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (PATRICK_ADMIN.FK_INSPECTION_VEHICLE) violated - child record found
+
+
+SQL> SELECT vehicle_id, (SELECT COUNT(*) FROM inspection i WHERE i.vehicle_id = v.vehicle_id) AS inspections_after FROM vehicle v WHERE vehicle_id = &veh_id;
+
+VEHICLE_ID INSPECTIONS_AFTER
+---------- -----------------
+      6487                 2
+
+1 row selected.
+
+SQL> PROMPT 3b. flagged inspection that has an alert (expect ORA-02292 on FK_ODOMETER_ALERT_INSPECTION_FLAGGED)
+3b. flagged inspection that has an alert (expect ORA-02292 on FK_ODOMETER_ALERT_INSPECTION_FLAGGED)
+SQL> COLUMN flag_id NEW_VALUE flag_id NOPRINT
+SQL> SELECT MIN(flagged_inspection_id) AS flag_id FROM odometer_alert;
+
+
+
+
+1 row selected.
+
+SQL> SELECT inspection_id, status, (SELECT COUNT(*) FROM odometer_alert a WHERE a.flagged_inspection_id = i.inspection_id) AS alerts FROM inspection i WHERE inspection_id = &flag_id;
+
+INSPECTION_ID STATUS         ALERTS
+------------- ---------- ----------
+        14523 FLAGGED             1
+
+1 row selected.
+
+SQL> DELETE FROM inspection WHERE inspection_id = &flag_id;
+DELETE FROM inspection WHERE inspection_id =      14523
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (PATRICK_ADMIN.FK_ODOMETER_ALERT_INSPECTION_FLAGGED) violated - child record found
+
+
+SQL> SELECT inspection_id, status, (SELECT COUNT(*) FROM odometer_alert a WHERE a.flagged_inspection_id = i.inspection_id) AS alerts_after FROM inspection i WHERE inspection_id = &flag_id;
+
+INSPECTION_ID STATUS     ALERTS_AFTER
+------------- ---------- ------------
+        14523 FLAGGED               1
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === Undo everything ===
+=== Undo everything ===
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> PROMPT === Row counts after ROLLBACK (must equal the counts before) ===
+=== Row counts after ROLLBACK (must equal the counts before) ===
+SQL> SELECT (SELECT COUNT(*) FROM vehicle) vehicles, (SELECT COUNT(*) FROM inspection) inspections, (SELECT COUNT(*) FROM failure_item) failure_items,
+  2  	    (SELECT COUNT(*) FROM odometer_alert) alerts, (SELECT COUNT(*) FROM app_user) app_users FROM dual;
+
+  VEHICLES INSPECTIONS FAILURE_ITEMS     ALERTS  APP_USERS
+---------- ----------- ------------- ---------- ----------
+      2162        4815          6939         11          3
+
+1 row selected.
+
+SQL> SELECT inspection_id, recorded_by_user_id FROM inspection WHERE inspection_id = &pick_id;
+
+INSPECTION_ID RECORDED_BY_USER_ID
+------------- -------------------
+        14450
+
+1 row selected.
+
+SQL> SPOOL OFF

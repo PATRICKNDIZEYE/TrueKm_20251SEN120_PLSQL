@@ -1,0 +1,249 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:17:46
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/06_clean.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Clean the STG_ data into typed CLN_ tables. Every step is written to CLEAN_LOG (step, table, rows before,
+SQL> -- rows after, rows changed). Rules follow the field mapping in docs/design/normalization.md section 5.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db after 05_staging_load.sql. Re-runnable.
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET SERVEROUTPUT ON
+SQL> SET LINESIZE 220 PAGESIZE 100
+SQL> COLUMN step_desc FORMAT A112
+SQL> COLUMN table_name FORMAT A18
+SQL> COLUMN phase FORMAT A6
+SQL> 
+SQL> BEGIN
+  2    FOR t IN (SELECT table_name FROM user_tables WHERE table_name LIKE 'CLN\_%' ESCAPE '\' OR table_name = 'CLEAN_LOG') LOOP
+  3  	 EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' PURGE';
+  4    END LOOP;
+  5  END;
+  6  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> CREATE TABLE clean_log (
+  2    step_no	     NUMBER GENERATED ALWAYS AS IDENTITY,
+  3    phase	     VARCHAR2(6),
+  4    step_desc     VARCHAR2(200),
+  5    table_name    VARCHAR2(30),
+  6    rows_before   NUMBER,
+  7    rows_after    NUMBER,
+  8    rows_changed  NUMBER,
+  9    logged_at     DATE DEFAULT SYSDATE
+ 10  ) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> 
+SQL> -- One call = one logged step (kept as a procedure so every step logs the same way)
+SQL> CREATE OR REPLACE PROCEDURE log_step(p_phase VARCHAR2, p_desc VARCHAR2, p_table VARCHAR2,
+  2  					  p_before NUMBER, p_after NUMBER, p_changed NUMBER) IS
+  3  BEGIN
+  4    INSERT INTO clean_log (phase, step_desc, table_name, rows_before, rows_after, rows_changed)
+  5    VALUES (p_phase, p_desc, p_table, p_before, p_after, p_changed);
+  6  END;
+  7  /
+
+Procedure created.
+
+SQL> 
+SQL> -- Typed target tables
+SQL> CREATE TABLE cln_test_result (
+  2    file_line_no NUMBER(8), test_id NUMBER(12), vehicle_id NUMBER(12), test_date DATE, test_class_id NUMBER(2), test_type VARCHAR2(2),
+  3    test_result VARCHAR2(5), test_mileage NUMBER(8), postcode_area VARCHAR2(2), make VARCHAR2(60), model VARCHAR2(100),
+  4    colour VARCHAR2(30), fuel_type VARCHAR2(2), cylinder_capacity NUMBER(5), first_use_date DATE
+  5  ) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_test_item (
+  2    test_id NUMBER(12), rfr_id NUMBER(10), rfr_type_code VARCHAR2(1), location_id NUMBER(5), is_dangerous CHAR(1)
+  3  ) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_item_detail (
+  2    rfr_id NUMBER(10), test_item_id NUMBER(10), is_minor_item CHAR(1), deficiency_category VARCHAR2(20),
+  3    rfr_desc VARCHAR2(300), has_location_marker CHAR(1), inspection_manual_desc VARCHAR2(600), advisory_text VARCHAR2(300)
+  4  ) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_item_group (
+  2    test_item_id NUMBER(10), parent_test_item_id NUMBER(10), section_id NUMBER(10), item_name VARCHAR2(100)
+  3  ) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_fuel_type    (fuel_type_code VARCHAR2(2), fuel_type_name VARCHAR2(60)) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_test_type    (test_type_code VARCHAR2(2), test_type_name VARCHAR2(60)) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_test_outcome (test_outcome_code VARCHAR2(5), outcome_name VARCHAR2(60)) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> CREATE TABLE cln_rfr_location (location_id NUMBER(5), lateral VARCHAR2(30), longitudinal VARCHAR2(30), vertical VARCHAR2(30)) TABLESPACE TKM_DATA;
+
+Table created.
+
+SQL> 
+SQL> -- ===== A. Test results =====
+SQL> DECLARE
+  2    n_stg NUMBER; n NUMBER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO n_stg FROM stg_test_result;
+  5    log_step('CLEAN', 'A0 staging rows read from STG_TEST_RESULT', 'STG_TEST_RESULT', n_stg, n_stg, 0);
+  6    -- A1: trim, convert text to NUMBER/DATE, blank -> NULL, upper-case make and model, merge HARLEY DAVIDSON
+  7    INSERT INTO cln_test_result
+  8    SELECT TO_NUMBER(file_line_no), TO_NUMBER(TRIM(test_id)), TO_NUMBER(TRIM(vehicle_id)), TO_DATE(TRIM(test_date), 'YYYY-MM-DD'),
+  9  	      TO_NUMBER(TRIM(test_class_id)), TRIM(test_type), TRIM(test_result),
+ 10  	      TO_NUMBER(TRIM(test_mileage)),			  -- blank -> NULL (Oracle treats '' as NULL)
+ 11  	      UPPER(TRIM(postcode_area)),
+ 12  	      CASE WHEN UPPER(TRIM(make)) = 'HARLEY DAVIDSON' THEN 'HARLEY-DAVIDSON' ELSE UPPER(TRIM(make)) END,
+ 13  	      UPPER(TRIM(model)), UPPER(TRIM(colour)), UPPER(TRIM(fuel_type)),
+ 14  	      TO_NUMBER(TRIM(cylinder_capacity)),		  -- blank -> NULL
+ 15  	      TO_DATE(TRIM(first_use_date), 'YYYY-MM-DD')
+ 16    FROM stg_test_result;
+ 17    n := SQL%ROWCOUNT;
+ 18    log_step('CLEAN', 'A1 trim + convert types (NUMBER/DATE) + upper-case + blanks to NULL: STG_TEST_RESULT -> CLN_TEST_RESULT', 'CLN_TEST_RESULT', n_stg, n, n);
+ 19    SELECT COUNT(*) INTO n FROM stg_test_result WHERE TRIM(test_mileage) IS NULL;
+ 20    log_step('CLEAN', 'A2 blank test_mileage mapped to NULL (no reading, not 0)', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 21    SELECT COUNT(*) INTO n FROM stg_test_result WHERE TRIM(cylinder_capacity) IS NULL;
+ 22    log_step('CLEAN', 'A3 blank cylinder_capacity mapped to NULL (all electric)', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 23    SELECT COUNT(*) INTO n FROM stg_test_result WHERE UPPER(TRIM(make)) = 'HARLEY DAVIDSON';
+ 24    log_step('CLEAN', 'A4 make spelling merged: HARLEY DAVIDSON -> HARLEY-DAVIDSON', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 25    SELECT COUNT(*) INTO n FROM stg_test_result WHERE model <> UPPER(model);
+ 26    log_step('CLEAN', 'A5 model names normalised to upper case (e.g. S-Class -> S-CLASS)', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 27    SELECT COUNT(*) INTO n FROM stg_test_result
+ 28  	WHERE test_id||vehicle_id||test_date||test_class_id||test_type||test_result||test_mileage||postcode_area||make||model||colour||fuel_type||cylinder_capacity||first_use_date
+ 29  	      <> TRIM(test_id)||TRIM(vehicle_id)||TRIM(test_date)||TRIM(test_class_id)||TRIM(test_type)||TRIM(test_result)||TRIM(test_mileage)||TRIM(postcode_area)||TRIM(make)||TRIM(model)||TRIM(colour)||TRIM(fuel_type)||TRIM(cylinder_capacity)||TRIM(first_use_date);
+ 30    log_step('CLEAN', 'A6 rows that had leading/trailing spaces in at least one field (trimmed)', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 31    SELECT COUNT(*) INTO n FROM (SELECT test_id FROM cln_test_result GROUP BY test_id HAVING COUNT(*) > 1);
+ 32    log_step('CLEAN', 'A7 duplicate test_id values after cleaning (expected 0)', 'CLN_TEST_RESULT', n_stg, n_stg, n);
+ 33    COMMIT;
+ 34  END;
+ 35  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- ===== B. Failure items =====
+SQL> DECLARE
+  2    n_stg NUMBER; n NUMBER; n_typed NUMBER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO n_stg FROM stg_test_item;
+  5    log_step('CLEAN', 'B0 staging rows read from STG_TEST_ITEM', 'STG_TEST_ITEM', n_stg, n_stg, 0);
+  6    -- B1: trim and convert; dangerous mark D -> Y, blank -> N (all rows kept, duplicates still present)
+  7    INSERT INTO cln_test_item
+  8    SELECT TO_NUMBER(TRIM(test_id)), TO_NUMBER(TRIM(rfr_id)), UPPER(TRIM(rfr_type_code)), TO_NUMBER(TRIM(location_id)),
+  9  	      CASE WHEN UPPER(TRIM(dangerous_mark)) = 'D' THEN 'Y' ELSE 'N' END
+ 10    FROM stg_test_item;
+ 11    n_typed := SQL%ROWCOUNT;
+ 12    log_step('CLEAN', 'B1 trim + convert types, dangerous_mark D->Y / blank->N: STG_TEST_ITEM -> CLN_TEST_ITEM', 'CLN_TEST_ITEM', n_stg, n_typed, n_typed);
+ 13    SELECT COUNT(*) INTO n FROM stg_test_item WHERE TRIM(dangerous_mark) IS NULL;
+ 14    log_step('CLEAN', 'B2 blank dangerous_mark mapped to N', 'CLN_TEST_ITEM', n_typed, n_typed, n);
+ 15    -- B3: remove the fully identical duplicate rows, keeping one of each. The 3 pairs that differ only in type or
+ 16    -- dangerous mark are NOT identical, so they stay (they are valid rows).
+ 17    DELETE FROM cln_test_item
+ 18  	WHERE ROWID IN (SELECT rid FROM (SELECT ROWID AS rid,
+ 19  			       ROW_NUMBER() OVER (PARTITION BY test_id, rfr_id, rfr_type_code, location_id, is_dangerous ORDER BY ROWID) AS rn
+ 20  			FROM cln_test_item) WHERE rn > 1);
+ 21    n := SQL%ROWCOUNT;
+ 22    SELECT COUNT(*) INTO n_stg FROM cln_test_item;
+ 23    log_step('CLEAN', 'B3 removed fully identical duplicate item rows (keep one of each)', 'CLN_TEST_ITEM', n_typed, n_stg, n);
+ 24    SELECT COUNT(*) INTO n FROM (SELECT test_id, rfr_id, location_id FROM cln_test_item GROUP BY test_id, rfr_id, location_id HAVING COUNT(*) > 1);
+ 25    log_step('CLEAN', 'B4 same (test, rfr, location) with different type/mark kept as valid (expected 3)', 'CLN_TEST_ITEM', n_stg, n_stg, n);
+ 26    COMMIT;
+ 27  END;
+ 28  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- ===== C. Lookups =====
+SQL> DECLARE
+  2    n_stg NUMBER; n NUMBER;
+  3  BEGIN
+  4    -- C1: item_detail has one row per (rfr_id, test_class_id) with identical text: keep one row per rfr_id
+  5    SELECT COUNT(*) INTO n_stg FROM stg_item_detail;
+  6    INSERT INTO cln_item_detail
+  7    SELECT DISTINCT TO_NUMBER(TRIM(rfr_id)), TO_NUMBER(TRIM(test_item_id)), UPPER(TRIM(minor_item)), TRIM(rfr_deficiency_category),
+  8  	      TRIM(rfr_desc), UPPER(TRIM(rfr_loc_marker)), TRIM(rfr_insp_manual_desc), TRIM(rfr_advisory_text)
+  9    FROM stg_item_detail;
+ 10    n := SQL%ROWCOUNT;
+ 11    log_step('CLEAN', 'C1 item_detail: trim, blank->NULL, test_class_id dropped, one row per rfr_id (DISTINCT)', 'CLN_ITEM_DETAIL', n_stg, n, n_stg - n);
+ 12    -- C2: item_group likewise, one row per test_item_id; the root item 0 gets a NULL parent so the self-FK holds
+ 13    SELECT COUNT(*) INTO n_stg FROM stg_item_group;
+ 14    INSERT INTO cln_item_group
+ 15    SELECT DISTINCT TO_NUMBER(TRIM(test_item_id)),
+ 16  	      CASE WHEN TO_NUMBER(TRIM(test_item_id)) = 0 THEN NULL ELSE TO_NUMBER(TRIM(parent_id)) END,
+ 17  	      TO_NUMBER(TRIM(test_item_set_section_id)), TRIM(item_name)
+ 18    FROM stg_item_group;
+ 19    n := SQL%ROWCOUNT;
+ 20    log_step('CLEAN', 'C2 item_group: trim, one row per test_item_id, root item 0 parent -> NULL', 'CLN_ITEM_GROUP', n_stg, n, n_stg - n);
+ 21    SELECT COUNT(*) INTO n_stg FROM stg_fuel_type;
+ 22    INSERT INTO cln_fuel_type SELECT UPPER(TRIM(type_code)), TRIM(fuel_type) FROM stg_fuel_type;
+ 23    n := SQL%ROWCOUNT;
+ 24    log_step('CLEAN', 'C3 fuel types: trim', 'CLN_FUEL_TYPE', n_stg, n, 0);
+ 25    SELECT COUNT(*) INTO n_stg FROM stg_test_type;
+ 26    INSERT INTO cln_test_type SELECT UPPER(TRIM(type_code)), TRIM(test_type) FROM stg_test_type;
+ 27    n := SQL%ROWCOUNT;
+ 28    log_step('CLEAN', 'C4 test types: trim', 'CLN_TEST_TYPE', n_stg, n, 0);
+ 29    SELECT COUNT(*) INTO n_stg FROM stg_test_outcome;
+ 30    INSERT INTO cln_test_outcome SELECT UPPER(TRIM(result_code)), TRIM(result) FROM stg_test_outcome;
+ 31    n := SQL%ROWCOUNT;
+ 32    log_step('CLEAN', 'C5 test outcomes: trim', 'CLN_TEST_OUTCOME', n_stg, n, 0);
+ 33    SELECT COUNT(*) INTO n_stg FROM stg_rfr_location;
+ 34    INSERT INTO cln_rfr_location SELECT TO_NUMBER(TRIM(id)), TRIM(lateral), TRIM(longitudinal), TRIM(vertical) FROM stg_rfr_location;
+ 35    n := SQL%ROWCOUNT;
+ 36    log_step('CLEAN', 'C6 rfr locations: trim, blank->NULL', 'CLN_RFR_LOCATION', n_stg, n, 0);
+ 37    COMMIT;
+ 38  END;
+ 39  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Cleaning log so far
+SQL> SELECT step_no, phase, step_desc, table_name, rows_before, rows_after, rows_changed FROM clean_log ORDER BY step_no;
+
+   STEP_NO PHASE  STEP_DESC                                                                                                        TABLE_NAME         ROWS_BEFORE ROWS_AFTER ROWS_CHANGED
+---------- ------ ---------------------------------------------------------------------------------------------------------------- ------------------ ----------- ---------- ------------
+         1 CLEAN  A0 staging rows read from STG_TEST_RESULT                                                                        STG_TEST_RESULT           4815       4815            0
+         2 CLEAN  A1 trim + convert types (NUMBER/DATE) + upper-case + blanks to NULL: STG_TEST_RESULT -> CLN_TEST_RESULT          CLN_TEST_RESULT           4815       4815         4815
+         3 CLEAN  A2 blank test_mileage mapped to NULL (no reading, not 0)                                                         CLN_TEST_RESULT           4815       4815           24
+         4 CLEAN  A3 blank cylinder_capacity mapped to NULL (all electric)                                                         CLN_TEST_RESULT           4815       4815           45
+         5 CLEAN  A4 make spelling merged: HARLEY DAVIDSON -> HARLEY-DAVIDSON                                                      CLN_TEST_RESULT           4815       4815            3
+         6 CLEAN  A5 model names normalised to upper case (e.g. S-Class -> S-CLASS)                                                CLN_TEST_RESULT           4815       4815           19
+         7 CLEAN  A6 rows that had leading/trailing spaces in at least one field (trimmed)                                         CLN_TEST_RESULT           4815       4815            0
+         8 CLEAN  A7 duplicate test_id values after cleaning (expected 0)                                                          CLN_TEST_RESULT           4815       4815            0
+         9 CLEAN  B0 staging rows read from STG_TEST_ITEM                                                                          STG_TEST_ITEM             6956       6956            0
+        10 CLEAN  B1 trim + convert types, dangerous_mark D->Y / blank->N: STG_TEST_ITEM -> CLN_TEST_ITEM                          CLN_TEST_ITEM             6956       6956         6956
+        11 CLEAN  B2 blank dangerous_mark mapped to N                                                                              CLN_TEST_ITEM             6956       6956         6562
+        12 CLEAN  B3 removed fully identical duplicate item rows (keep one of each)                                                CLN_TEST_ITEM             6956       6939           17
+        13 CLEAN  B4 same (test, rfr, location) with different type/mark kept as valid (expected 3)                                CLN_TEST_ITEM             6939       6939            3
+        14 CLEAN  C1 item_detail: trim, blank->NULL, test_class_id dropped, one row per rfr_id (DISTINCT)                          CLN_ITEM_DETAIL          21069       7505        13564
+        15 CLEAN  C2 item_group: trim, one row per test_item_id, root item 0 parent -> NULL                                        CLN_ITEM_GROUP            4136       1273         2863
+        16 CLEAN  C3 fuel types: trim                                                                                              CLN_FUEL_TYPE               14         14            0
+        17 CLEAN  C4 test types: trim                                                                                              CLN_TEST_TYPE                6          6            0
+        18 CLEAN  C5 test outcomes: trim                                                                                           CLN_TEST_OUTCOME             7          7            0
+        19 CLEAN  C6 rfr locations: trim, blank->NULL                                                                              CLN_RFR_LOCATION           129        129            0
+
+19 rows selected.
+
+SQL> SPOOL OFF

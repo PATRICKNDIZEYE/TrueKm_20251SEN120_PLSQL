@@ -167,13 +167,47 @@ EM Express tablespace tree with the datafiles of TKM_DATA (`tkm_data01.dbf`), TK
   6. [`database/ddl/05_verify_ddl.sql`](database/ddl/05_verify_ddl.sql) – constraint/index/view listing
 - `sh database/ddl/run_all.sh` runs 00–05 and spools the result (password prompted at run time, never stored). Output: [`screenshots/phase4_ddl_output.txt`](screenshots/phase4_ddl_output.txt)
 
-**Part B – Data loading, constraint/cascade tests, view results and execution plans (in progress)**
+**Part B – Data loading, constraint/cascade tests, view results and execution plans (done)**
 
-| Step | Status |
-|------|--------|
-| Staging load, cleaning, load into tables (`database/dml/05–07`) | in progress |
-| Constraint, cascade and validation tests (`database/tests/08–10`) | in progress |
-| View results and index execution plans (before/after) | in progress |
+Run order (`sh database/run_phase4_part2.sh` runs all of it; the password is prompted at run time or read from the `TKM_PWD` environment variable and is never stored). Every spool starts with the PDB name (`SYS_CONTEXT('USERENV','CON_NAME')`) and `SYSDATE`.
+
+| # | Script | What it does | Spool |
+|---|--------|--------------|-------|
+| 0 | [`database/setup/06_staging_directory_sys.sql`](database/setup/06_staging_directory_sys.sql) | **SYS-only step**: `DIRECTORY tkm_raw_dir` + `GRANT READ` to `patrick_admin` (raw files are `docker cp`'d to `/opt/oracle/tkm_raw`) | [`phase4_05a_sys_output.txt`](screenshots/phase4_05a_sys_output.txt) |
+| 1 | [`database/dml/05_staging_load.sql`](database/dml/05_staging_load.sql) | External tables, then 8 `STG_` tables (all columns VARCHAR2); loaded vs file counts (all EQUAL) | [`phase4_05_output.txt`](screenshots/phase4_05_output.txt) |
+| 2 | [`database/dml/06_clean.sql`](database/dml/06_clean.sql) | Cleaning into typed `CLN_` tables; every step logged in `CLEAN_LOG` | [`phase4_06_output.txt`](screenshots/phase4_06_output.txt) |
+| 3 | [`database/dml/07_load_tables.sql`](database/dml/07_load_tables.sql) | Parents first, then children (set-based); inspection status and odometer alerts from history | [`phase4_07_output.txt`](screenshots/phase4_07_output.txt) |
+| 4 | [`database/tests/08_constraint_tests.sql`](database/tests/08_constraint_tests.sql) | One failing statement per constraint type (PK, UNIQUE, FK, CHECK, NOT NULL) with its ORA error, DEFAULT demo, constraint status list | [`phase4_08_output.txt`](screenshots/phase4_08_output.txt) |
+| 5 | [`database/tests/09_cascade_tests.sql`](database/tests/09_cascade_tests.sql) | CASCADE, SET NULL and NO ACTION (ORA-02292) demos, all rolled back | [`phase4_09_output.txt`](screenshots/phase4_09_output.txt) |
+| 6 | [`database/tests/10_validation.sql`](database/tests/10_validation.sql) | Staging vs final counts, orphan checks, constraint status, table sizes, EXPLAIN PLAN before/after the composite index | [`phase4_10_output.txt`](screenshots/phase4_10_output.txt) |
+| 7 | [`queries/`](queries/) `01_joins`, `02_group_by`, `03_subqueries`, `04_views` | Test queries (joins, GROUP BY/HAVING, subqueries, each view queried) | [`phase4_11_output.txt`](screenshots/phase4_11_output.txt) |
+
+**Cleaning and load counts** (from `CLEAN_LOG`; "changed" = rows affected by the step):
+
+| Step | What | Rows before | Rows after | Changed |
+|------|------|------------:|-----------:|--------:|
+| A1 | test results: trim, text to NUMBER/DATE, upper-case, blanks to NULL | 4,815 | 4,815 | 4,815 |
+| A2 | blank `test_mileage` to NULL | 4,815 | 4,815 | 24 |
+| A3 | blank `cylinder_capacity` to NULL | 4,815 | 4,815 | 45 |
+| A4 | `HARLEY DAVIDSON` merged into `HARLEY-DAVIDSON` | 4,815 | 4,815 | 3 |
+| A5 | model names upper-cased | 4,815 | 4,815 | 19 |
+| A6 | rows that had leading/trailing spaces (trimmed) | 4,815 | 4,815 | 0 |
+| A7 | duplicate `test_id` after cleaning | 4,815 | 4,815 | 0 |
+| B1 | failure items: trim, convert, `D`→`Y`, blank→`N` | 6,956 | 6,956 | 6,956 |
+| B2 | blank `dangerous_mark` mapped to `N` | 6,956 | 6,956 | 6,562 |
+| B3 | fully identical duplicate item rows removed | 6,956 | 6,939 | 17 |
+| B4 | same (test, rfr, location) with different type/mark, kept as valid | 6,939 | 6,939 | 3 |
+| C1 | `item_detail` one row per `rfr_id` | 21,069 | 7,505 | 13,564 |
+| C2 | `item_group` one row per `test_item_id`, root parent NULL | 4,136 | 1,273 | 2,863 |
+| C3–C6 | fuel types / test types / outcomes / locations: trim | 14 / 6 / 7 / 129 | same | 0 |
+
+**Final row counts:** FUEL_TYPE 14, TEST_TYPE 6, TEST_OUTCOME 7, RFR_LOCATION 129, TEST_ITEM 1,273, REJECTION_REASON 7,505, MAKE 61, MODEL 495, VEHICLE 2,162, APP_USER 3 (demo data: one per role), INSPECTION 4,815, FAILURE_ITEM 6,939 (6,956 − 17 duplicates), ODOMETER_ALERT 11, AUDIT_LOG 0 (append-only, filled by the later triggers).
+
+Notes:
+- **Alerts = 11.** Same-date tests of one vehicle are compared in raw-file order (the dataset card's rule). Ordering them by `test_id` instead would flag 52, because 43 of those are same-day pairs 1–8 miles apart where `test_id` order is arbitrary (the ids are anonymised); this choice was confirmed with the project owner. Each alert links the flagged inspection (status `FLAGGED`) to the previous valid reading and is `OPEN`.
+- Blank mileage rows (24) are kept as `NULL` and skipped when comparing readings.
+- `MAKE` (61) is a small reference table by nature; the main tables (INSPECTION, VEHICLE, FAILURE_ITEM, …) are all above 100 rows.
+- Execution plan for the history query: without the composite index `TABLE ACCESS FULL` + `SORT ORDER BY` (cost 14); with `idx_inspection_vehicle_id_test_date` in `TKM_IDX` an `INDEX RANGE SCAN` (cost 4), see [`phase4_10_output.txt`](screenshots/phase4_10_output.txt).
 
 ## Later sections
 

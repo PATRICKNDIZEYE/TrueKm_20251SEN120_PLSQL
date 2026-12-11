@@ -1,0 +1,487 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:18:44
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/queries_all.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Test queries using joins (inner and outer, multi-table). Run as patrick_admin in the PDB after the data load.
+SQL> SET ECHO ON
+SQL> SET LINESIZE 220 PAGESIZE 60
+SQL> COLUMN make_name FORMAT A18
+SQL> COLUMN model_name FORMAT A18
+SQL> COLUMN fuel_type_name FORMAT A22
+SQL> COLUMN outcome_name FORMAT A22
+SQL> COLUMN rfr_desc FORMAT A60
+SQL> 
+SQL> PROMPT === Q1. Inner join (6 tables): last 10 inspections with vehicle, make, model, fuel and outcome ===
+=== Q1. Inner join (6 tables): last 10 inspections with vehicle, make, model, fuel and outcome ===
+SQL> SELECT * FROM (
+  2    SELECT i.inspection_id, i.test_date, mk.make_name, md.model_name, ft.fuel_type_name, o.outcome_name, i.odometer_reading
+  3    FROM inspection i JOIN vehicle v ON v.vehicle_id = i.vehicle_id JOIN model md ON md.model_id = v.model_id
+  4  	    JOIN make mk ON mk.make_id = md.make_id JOIN fuel_type ft ON ft.fuel_type_code = v.fuel_type_code
+  5  	    JOIN test_outcome o ON o.test_outcome_code = i.test_outcome_code
+  6    ORDER BY i.test_date DESC, i.inspection_id DESC) WHERE ROWNUM <= 10;
+
+INSPECTION_ID TEST_DATE          MAKE_NAME          MODEL_NAME         FUEL_TYPE_NAME         OUTCOME_NAME           ODOMETER_READING
+------------- ------------------ ------------------ ------------------ ---------------------- ---------------------- ----------------
+        19264 31-DEC-23          BMW                5 SERIES           Hybrid Electric (Clean Passed                            86341
+                                                                       )
+
+        19263 29-DEC-23          MINI               COUNTRYMAN         Petrol                 Passed                            37373
+        19262 29-DEC-23          VAUXHALL           ASTRA              Petrol                 Passed                            28626
+        19261 29-DEC-23          NISSAN             JUKE               Petrol                 Passed                            47195
+        19260 29-DEC-23          VAUXHALL           VIVARO             Diesel                 Failed                            79962
+        19259 29-DEC-23          VOLKSWAGEN         UP                 Petrol                 Passed                            29889
+        19258 29-DEC-23          AUDI               Q3                 Petrol                 Pass with Rectificatio            43729
+                                                                                              n at Station
+
+        19257 28-DEC-23          DACIA              DUSTER             Petrol                 Passed                            26978
+        19256 28-DEC-23          VAUXHALL           ASTRA              Petrol                 Aborted
+        19255 28-DEC-23          MERCEDES-BENZ      A-CLASS            Petrol                 Passed                            17720
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q2. Failure items with the reason text and location (junction table, 4 tables) ===
+=== Q2. Failure items with the reason text and location (junction table, 4 tables) ===
+SQL> SELECT * FROM (
+  2    SELECT f.inspection_id, f.rfr_type_code, f.is_dangerous, r.deficiency_category, r.rfr_desc, l.lateral, l.longitudinal
+  3    FROM failure_item f JOIN rejection_reason r ON r.rfr_id = f.rfr_id JOIN rfr_location l ON l.location_id = f.location_id
+  4    ORDER BY f.failure_item_id) WHERE ROWNUM <= 10;
+
+INSPECTION_ID R I DEFICIENCY_CATEGORY  RFR_DESC                                                     LATERAL                        LONGITUDINAL
+------------- - - -------------------- ------------------------------------------------------------ ------------------------------ ------------------------------
+        14450 P Y Dangerous            less than 1.5 mm thick                                       Offside                        Rear
+        14450 P Y Dangerous            less than 1.5 mm thick                                       Nearside
+        14450 P Y Dangerous            tread depth below requirements of 1.6mm                      Nearside                       Rear
+        14452 F N Major                emissions likely to be affected by an exhaust leak                                          Rear
+        14453 A N Dangerous            tread depth below requirements of 1.6mm                      Nearside                       Rear
+        14453 A N Dangerous            tread depth below requirements of 1.6mm                      Offside                        Rear
+        14453 F N Major                fractured or broken                                          Nearside                       Rear
+        14453 A N Dangerous            has a tear, caused by separation or partial failure of its s Nearside                       Rear
+                                       tructure
+
+        14453 A N Dangerous            has a tear, caused by separation or partial failure of its s Offside                        Rear
+                                       tructure
+
+        14454 A N Dangerous            tread depth below requirements of 1.6mm                      Nearside                       Rear
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q3. LEFT OUTER JOIN: inspections per outcome, including outcomes with zero inspections ===
+=== Q3. LEFT OUTER JOIN: inspections per outcome, including outcomes with zero inspections ===
+SQL> SELECT o.test_outcome_code, o.outcome_name, COUNT(i.inspection_id) AS inspections
+  2  FROM test_outcome o LEFT JOIN inspection i ON i.test_outcome_code = o.test_outcome_code
+  3  GROUP BY o.test_outcome_code, o.outcome_name ORDER BY inspections DESC;
+
+TEST_ OUTCOME_NAME           INSPECTIONS
+----- ---------------------- -----------
+P     Passed                        3891
+F     Failed                         687
+PRS   Pass with Rectificatio         219
+      n at Station
+
+ABR   Aborted                         18
+ABRVE Aborted by VE                    0
+ABA   Abandoned                        0
+R     Refused                          0
+
+7 rows selected.
+
+SQL> 
+SQL> PROMPT === Q4. Odometer alerts: flagged inspection joined to the previous one and the vehicle ===
+=== Q4. Odometer alerts: flagged inspection joined to the previous one and the vehicle ===
+SQL> SELECT a.alert_id, v.dft_vehicle_id, mk.make_name, md.model_name, p.test_date AS previous_date, p.odometer_reading AS previous_reading,
+  2  	    f.test_date AS flagged_date, f.odometer_reading AS flagged_reading, p.odometer_reading - f.odometer_reading AS drop_miles, a.status
+  3  FROM odometer_alert a JOIN inspection f ON f.inspection_id = a.flagged_inspection_id JOIN inspection p ON p.inspection_id = a.previous_inspection_id
+  4  	  JOIN vehicle v ON v.vehicle_id = f.vehicle_id JOIN model md ON md.model_id = v.model_id JOIN make mk ON mk.make_id = md.make_id
+  5  ORDER BY drop_miles DESC;
+
+  ALERT_ID DFT_VEHICLE_ID MAKE_NAME          MODEL_NAME         PREVIOUS_DATE      PREVIOUS_READING FLAGGED_DATE       FLAGGED_READING DROP_MILES STATUS
+---------- -------------- ------------------ ------------------ ------------------ ---------------- ------------------ --------------- ---------- ---------------
+        79      543620007 FORD               TRANSIT            17-AUG-23                    123123 19-AUG-23                    12324     110799 OPEN
+        84     1174160007 VOLKSWAGEN         TRANSPORTER        26-OCT-22                    287384 09-NOV-22                   178578     108806 OPEN
+        85     1469040007 SKODA              OCTAVIA            31-AUG-22                    120012 26-AUG-23                    26163      93849 OPEN
+        81      948180007 NISSAN             UNCLASSIFIED       12-SEP-23                    130333 13-SEP-23                    81001      49332 OPEN
+        82      977280007 MINI               ONE                15-JUN-22                     80921 17-MAY-23                    47264      33657 OPEN
+        80      703420007 NISSAN             JUKE               18-FEB-22                     58975 07-MAR-23                    34710      24265 OPEN
+        75      176040007 TOYOTA             AQUA               15-OCT-22                     68572 13-OCT-23                    48942      19630 OPEN
+        77      317060007 KIA                SPORTAGE           17-JAN-22                     39926 17-JAN-22                    36926       3000 OPEN
+        83     1138540007 HARLEY-DAVIDSON    FXSB BREAKOUT 1690 12-DEC-22                      1144 21-NOV-23                      375        769 OPEN
+                                              17
+
+        78      427420007 FORD               FIESTA             21-FEB-23                     46941 21-FEB-23                    46491        450 OPEN
+        76      202900007 FORD               TOURNEO CONNECT    03-NOV-23                      7389 08-NOV-23                     7388          1 OPEN
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT === Q5. Self join: section and item name in the defect catalogue (first 10 children of the root) ===
+=== Q5. Self join: section and item name in the defect catalogue (first 10 children of the root) ===
+SQL> SELECT c.test_item_id, c.item_name AS item, p.item_name AS parent_item FROM test_item c JOIN test_item p ON p.test_item_id = c.parent_test_item_id
+  2  WHERE p.test_item_id = 0 AND ROWNUM <= 10 ORDER BY c.test_item_id;
+
+TEST_ITEM_ID ITEM                                                                                                 PARENT_ITEM
+------------ ---------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------
+         120 Motorcycle brakes                                                                                    Vehicle
+         220 Motorcycle fuel and exhaust                                                                          Vehicle
+        5100 Steering                                                                                             Vehicle
+        5190 Suspension                                                                                           Vehicle
+       10000 Non-component advisories                                                                             Vehicle
+       20000 Identification of the vehicle                                                                        Vehicle
+       20366 Seat belts and supplementary restraint systems                                                       Vehicle
+       20385 Noise, emissions and leaks                                                                           Vehicle
+       20448 Road Wheels                                                                                          Vehicle
+       25081 Motorcycle suspension                                                                                Vehicle
+
+10 rows selected.
+
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Test queries using GROUP BY, HAVING and aggregates. Run as patrick_admin in the PDB after the data load.
+SQL> SET ECHO ON
+SQL> SET LINESIZE 220 PAGESIZE 60
+SQL> COLUMN make_name FORMAT A18
+SQL> COLUMN rfr_desc FORMAT A60
+SQL> COLUMN fuel_type_name FORMAT A24
+SQL> 
+SQL> PROMPT === Q6. Inspections, average and maximum odometer reading per make (top 10 by number of inspections) ===
+=== Q6. Inspections, average and maximum odometer reading per make (top 10 by number of inspections) ===
+SQL> SELECT * FROM (
+  2    SELECT mk.make_name, COUNT(*) AS inspections, ROUND(AVG(i.odometer_reading)) AS avg_reading, MAX(i.odometer_reading) AS max_reading
+  3    FROM inspection i JOIN vehicle v ON v.vehicle_id = i.vehicle_id JOIN model md ON md.model_id = v.model_id JOIN make mk ON mk.make_id = md.make_id
+  4    GROUP BY mk.make_name ORDER BY inspections DESC) WHERE ROWNUM <= 10;
+
+MAKE_NAME          INSPECTIONS AVG_READING MAX_READING
+------------------ ----------- ----------- -----------
+FORD                       698       63919      250973
+VAUXHALL                   487       58679      184499
+VOLKSWAGEN                 449       60329      289162
+MERCEDES-BENZ              320       65329      284078
+NISSAN                     254       51139      156973
+BMW                        252       60542      177168
+AUDI                       212       58134      214111
+PEUGEOT                    195       56274      152442
+TOYOTA                     184       59348      336882
+CITROEN                    160       60444      192973
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q7. Pass/fail by test year and test type (GROUP BY two columns) ===
+=== Q7. Pass/fail by test year and test type (GROUP BY two columns) ===
+SQL> SELECT EXTRACT(YEAR FROM test_date) AS test_year, test_type_code, COUNT(*) AS tests,
+  2  	    SUM(CASE WHEN test_outcome_code IN ('P','PRS') THEN 1 ELSE 0 END) AS passed, SUM(CASE WHEN test_outcome_code = 'F' THEN 1 ELSE 0 END) AS failed
+  3  FROM inspection GROUP BY EXTRACT(YEAR FROM test_date), test_type_code ORDER BY 1, 2;
+
+ TEST_YEAR TE      TESTS     PASSED     FAILED
+---------- -- ---------- ---------- ----------
+      2022 NT       2003       1673        321
+      2022 RT        306        306          0
+      2023 NT       2169       1797        364
+      2023 RT        337        334          2
+
+4 rows selected.
+
+SQL> 
+SQL> PROMPT === Q8. HAVING: vehicles tested 5 or more times ===
+=== Q8. HAVING: vehicles tested 5 or more times ===
+SQL> SELECT vehicle_id, COUNT(*) AS tests, MIN(test_date) AS first_test, MAX(test_date) AS last_test FROM inspection
+  2  GROUP BY vehicle_id HAVING COUNT(*) >= 5 ORDER BY tests DESC, vehicle_id;
+
+VEHICLE_ID      TESTS FIRST_TEST         LAST_TEST
+---------- ---------- ------------------ ------------------
+      7021          7 06-OCT-22          04-SEP-23
+      6712          6 05-JAN-22          17-AUG-23
+      6992          6 12-JAN-22          30-OCT-23
+      7722          6 02-MAR-22          31-AUG-23
+      6500          5 22-FEB-22          09-SEP-23
+      6663          5 03-OCT-22          06-OCT-23
+      7330          5 15-SEP-22          05-SEP-23
+      7345          5 04-JAN-22          29-DEC-23
+      7534          5 13-JAN-22          24-MAY-23
+      8159          5 12-OCT-22          06-NOV-23
+      8323          5 27-JAN-22          01-DEC-23
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT === Q9. Most common failure reasons (top 10) ===
+=== Q9. Most common failure reasons (top 10) ===
+SQL> SELECT * FROM (
+  2    SELECT r.rfr_id, r.deficiency_category, r.rfr_desc, COUNT(*) AS times_recorded
+  3    FROM failure_item f JOIN rejection_reason r ON r.rfr_id = f.rfr_id GROUP BY r.rfr_id, r.deficiency_category, r.rfr_desc ORDER BY times_recorded DESC) WHERE ROWNUM <= 10;
+
+    RFR_ID DEFICIENCY_CATEGORY  RFR_DESC                                                     TIMES_RECORDED
+---------- -------------------- ------------------------------------------------------------ --------------
+     31194 Dangerous            tread depth below requirements of 1.6mm                                1223
+     32037 Dangerous            has a tear, caused by separation or partial failure of its s            643
+                                tructure
+
+     30335 Dangerous            in such a condition that it is seriously weakened                       541
+     30329 Dangerous            less than 1.5 mm thick                                                  534
+     31322 Major                pin or bush excessively worn                                            227
+     31186 Major                has a cut in excess of the requirements deep enough to reach            184
+                                 the ply or cords
+
+     30305 Major                excessively corroded                                                    170
+     30333 Major                significantly and obviously worn                                        166
+     31195 Dangerous            tread pattern not visible over the whole tread area when min            161
+                                imum depth required is 1.0mm
+
+     32115 Major                has a serious fluid leak                                                140
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q10. Vehicles per fuel type ===
+=== Q10. Vehicles per fuel type ===
+SQL> SELECT ft.fuel_type_name, COUNT(*) AS vehicles FROM vehicle v JOIN fuel_type ft ON ft.fuel_type_code = v.fuel_type_code GROUP BY ft.fuel_type_name ORDER BY vehicles DESC;
+
+FUEL_TYPE_NAME             VEHICLES
+------------------------ ----------
+Petrol                         1109
+Diesel                          933
+Hybrid Electric (Clean)          90
+Electric                         25
+Electric Diesel                   3
+Compressed Natural Gas (          1
+CNG)
+
+Gas Bi-Fuel                       1
+
+7 rows selected.
+
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Test queries using subqueries (scalar, IN, correlated, EXISTS, inline view, analytic). Run as patrick_admin after the data load.
+SQL> SET ECHO ON
+SQL> SET LINESIZE 220 PAGESIZE 60
+SQL> COLUMN make_name FORMAT A18
+SQL> COLUMN model_name FORMAT A18
+SQL> 
+SQL> PROMPT === Q11. Scalar subquery: inspections whose reading is above the overall average (first 10) ===
+=== Q11. Scalar subquery: inspections whose reading is above the overall average (first 10) ===
+SQL> SELECT * FROM (SELECT inspection_id, vehicle_id, odometer_reading FROM inspection
+  2    WHERE odometer_reading > (SELECT AVG(odometer_reading) FROM inspection) ORDER BY odometer_reading DESC) WHERE ROWNUM <= 10;
+
+INSPECTION_ID VEHICLE_ID ODOMETER_READING
+------------- ---------- ----------------
+        19245       6488           336882
+        19220       6488           336689
+        16560       6488           326143
+        18915       8159           289162
+        16348       8159           287384
+        16248       8159           287382
+        18786       6934           284078
+        17346       7485           275875
+        16277       6934           265065
+        17786       7803           250973
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q12. IN subquery: vehicles that have at least one FLAGGED inspection ===
+=== Q12. IN subquery: vehicles that have at least one FLAGGED inspection ===
+SQL> SELECT v.vehicle_id, v.dft_vehicle_id, v.colour FROM vehicle v
+  2  WHERE v.vehicle_id IN (SELECT vehicle_id FROM inspection WHERE status = 'FLAGGED') ORDER BY v.vehicle_id;
+
+VEHICLE_ID DFT_VEHICLE_ID COLOUR
+---------- -------------- ------------------------------
+      6749      176040007 SILVER
+      6781      202900007 BLACK
+      6944      317060007 WHITE
+      7099      427420007 GREY
+      7266      543620007 WHITE
+      7498      703420007 GREY
+      7834      948180007 SILVER
+      7878      977280007 RED
+      8109     1138540007 ORANGE
+      8159     1174160007 YELLOW
+      8601     1469040007 BLUE
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT === Q13. NOT EXISTS: tests that failed but have no recorded failure item ===
+=== Q13. NOT EXISTS: tests that failed but have no recorded failure item ===
+SQL> SELECT COUNT(*) AS failed_tests_without_items FROM inspection i
+  2  WHERE i.test_outcome_code = 'F' AND NOT EXISTS (SELECT 1 FROM failure_item f WHERE f.inspection_id = i.inspection_id);
+
+FAILED_TESTS_WITHOUT_ITEMS
+--------------------------
+                         0
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === Q14. Correlated subquery: each vehicle's most recent reading (first 10 vehicles) ===
+=== Q14. Correlated subquery: each vehicle's most recent reading (first 10 vehicles) ===
+SQL> SELECT * FROM (SELECT i.vehicle_id, i.test_date, i.odometer_reading FROM inspection i
+  2    WHERE i.test_date = (SELECT MAX(i2.test_date) FROM inspection i2 WHERE i2.vehicle_id = i.vehicle_id) AND i.odometer_reading IS NOT NULL ORDER BY i.vehicle_id) WHERE ROWNUM <= 10;
+
+VEHICLE_ID TEST_DATE          ODOMETER_READING
+---------- ------------------ ----------------
+      6487 25-MAY-23                     44472
+      6488 21-DEC-23                    336882
+      6489 20-FEB-23                     43687
+      6489 20-FEB-23                     43687
+      6490 24-MAY-23                      7882
+      6491 22-AUG-23                     51599
+      6492 03-JUN-23                     28591
+      6493 26-SEP-23                     58102
+      6494 10-FEB-23                     19040
+      6495 24-JUL-23                     35582
+
+10 rows selected.
+
+SQL> 
+SQL> PROMPT === Q15. Inline view: makes whose average reading is above the average of all makes ===
+=== Q15. Inline view: makes whose average reading is above the average of all makes ===
+SQL> SELECT m.make_name, m.avg_reading FROM (
+  2    SELECT mk.make_name, ROUND(AVG(i.odometer_reading)) AS avg_reading FROM inspection i JOIN vehicle v ON v.vehicle_id = i.vehicle_id
+  3    JOIN model md ON md.model_id = v.model_id JOIN make mk ON mk.make_id = md.make_id GROUP BY mk.make_name) m
+  4  WHERE m.avg_reading > (SELECT AVG(odometer_reading) FROM inspection) ORDER BY m.avg_reading DESC;
+
+MAKE_NAME          AVG_READING
+------------------ -----------
+LEVC                     94529
+JEEP                     88952
+ALFA ROMEO               86933
+LONDON TAXIS INT         67727
+VOLVO                    65618
+MERCEDES-BENZ            65329
+SSANGYONG                64723
+FORD                     63919
+BMW                      60542
+CITROEN                  60444
+MAZDA                    60421
+VOLKSWAGEN               60329
+TOYOTA                   59348
+ABARTH                   59125
+VAUXHALL                 58679
+AUDI                     58134
+RENAULT                  57573
+PEUGEOT                  56274
+
+18 rows selected.
+
+SQL> 
+SQL> PROMPT === Q16. Analytic function: readings that went down compared with the previous reading of the same vehicle ===
+=== Q16. Analytic function: readings that went down compared with the previous reading of the same vehicle ===
+SQL> SELECT vehicle_id, test_date, previous_reading, odometer_reading FROM (
+  2    SELECT vehicle_id, test_date, odometer_reading, LAG(odometer_reading) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id) AS previous_reading FROM inspection)
+  3  WHERE odometer_reading < previous_reading ORDER BY vehicle_id, test_date;
+
+VEHICLE_ID TEST_DATE          PREVIOUS_READING ODOMETER_READING
+---------- ------------------ ---------------- ----------------
+      6749 13-OCT-23                     68572            48942
+      6781 08-NOV-23                      7389             7388
+      6944 17-JAN-22                     39926            36926
+      7099 21-FEB-23                     46941            46491
+      7266 19-AUG-23                    123123            12324
+      7498 07-MAR-23                     58975            34710
+      7834 13-SEP-23                    130333            81001
+      7878 17-MAY-23                     80921            47264
+      8109 21-NOV-23                      1144              375
+      8159 09-NOV-22                    287384           178578
+      8601 26-AUG-23                    120012            26163
+
+11 rows selected.
+
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Query each view and show its result. Run as patrick_admin in the PDB after the data load.
+SQL> SET ECHO ON
+SQL> SET LINESIZE 220 PAGESIZE 60
+SQL> COLUMN make_name FORMAT A18
+SQL> COLUMN model_name FORMAT A18
+SQL> COLUMN fuel_type_name FORMAT A20
+SQL> COLUMN test_type_name FORMAT A24
+SQL> COLUMN outcome_name FORMAT A20
+SQL> 
+SQL> PROMPT === V1. vw_vehicle_history (reporting join, WITH READ ONLY): history of the vehicle with most tests ===
+=== V1. vw_vehicle_history (reporting join, WITH READ ONLY): history of the vehicle with most tests ===
+SQL> SELECT dft_vehicle_id, make_name, model_name, test_date, test_type_name, outcome_name, odometer_reading, previous_reading, status
+  2  FROM vw_vehicle_history WHERE vehicle_id = (SELECT vehicle_id FROM (SELECT vehicle_id FROM inspection GROUP BY vehicle_id ORDER BY COUNT(*) DESC, vehicle_id) WHERE ROWNUM = 1)
+  3  ORDER BY test_date, inspection_id;
+
+DFT_VEHICLE_ID MAKE_NAME          MODEL_NAME         TEST_DATE          TEST_TYPE_NAME           OUTCOME_NAME         ODOMETER_READING PREVIOUS_READING STATUS
+-------------- ------------------ ------------------ ------------------ ------------------------ -------------------- ---------------- ---------------- ----------
+     372240007 NISSAN             JUKE               06-OCT-22          Normal Test              Failed                          73295                  VERIFIED
+     372240007 NISSAN             JUKE               11-OCT-22          Re-Test                  Passed                          73447            73295 VERIFIED
+     372240007 NISSAN             JUKE               17-JUL-23          Normal Test              Failed                          78117            73447 VERIFIED
+     372240007 NISSAN             JUKE               20-JUL-23          Normal Test              Failed                          78132            78117 VERIFIED
+     372240007 NISSAN             JUKE               20-JUL-23          Re-Test                  Passed                          78132            78132 VERIFIED
+     372240007 NISSAN             JUKE               04-SEP-23          Normal Test              Failed                          78170            78132 VERIFIED
+     372240007 NISSAN             JUKE               04-SEP-23          Re-Test                  Passed                          78170            78170 VERIFIED
+
+7 rows selected.
+
+SQL> SELECT COUNT(*) AS rows_in_vw_vehicle_history FROM vw_vehicle_history;
+
+ROWS_IN_VW_VEHICLE_HISTORY
+--------------------------
+                      4815
+
+1 row selected.
+
+SQL> PROMPT The view is read-only: DML through it must fail (expect ORA-01732)
+The view is read-only: DML through it must fail (expect ORA-01732)
+SQL> DELETE FROM vw_vehicle_history WHERE ROWNUM = 1;
+DELETE FROM vw_vehicle_history WHERE ROWNUM = 1
+            *
+ERROR at line 1:
+ORA-01732: data manipulation operation not legal on this view
+
+
+SQL> 
+SQL> PROMPT === V2. vw_inspections_per_month (summary) ===
+=== V2. vw_inspections_per_month (summary) ===
+SQL> SELECT * FROM vw_inspections_per_month ORDER BY test_month;
+
+TEST_MONTH         INSPECTIONS     PASSED     FAILED    FLAGGED AVG_ODOMETER
+------------------ ----------- ---------- ---------- ---------- ------------
+01-JAN-22                  189        161         26          1        51705
+01-FEB-22                  180        161         19          0        48046
+01-MAR-22                  249        214         34          0        53946
+01-APR-22                  171        143         27          0        56849
+01-MAY-22                  146        130         16          0        45870
+01-JUN-22                  152        126         25          0        51117
+01-JUL-22                  186        153         33          0        54056
+01-AUG-22                  187        159         27          0        59246
+01-SEP-22                  248        222         26          0        50213
+01-OCT-22                  225        193         32          0        58379
+01-NOV-22                  215        179         35          1        60256
+01-DEC-22                  161        138         21          0        53947
+01-JAN-23                  229        183         45          0        56702
+01-FEB-23                  184        154         29          1        52393
+01-MAR-23                  265        226         38          1        59216
+01-APR-23                  174        154         20          0        55159
+01-MAY-23                  152        133         18          1        53098
+01-JUN-23                  185        160         25          0        57480
+01-JUL-23                  193        166         26          0        53043
+01-AUG-23                  204        175         29          2        62925
+01-SEP-23                  278        237         40          1        58084
+01-OCT-23                  247        204         41          1        61774
+01-NOV-23                  241        206         35          2        62406
+01-DEC-23                  154        133         20          0        62892
+
+24 rows selected.
+
+SQL> 
+SQL> PROMPT === V3. vw_alerts_summary (summary of alerts by status) ===
+=== V3. vw_alerts_summary (summary of alerts by status) ===
+SQL> SELECT * FROM vw_alerts_summary;
+
+STATUS              ALERTS OLDEST_ALERT       NEWEST_ALERT       WITH_REVIEWER
+--------------- ---------- ------------------ ------------------ -------------
+OPEN                    11 11-DEC-26          11-DEC-26                      0
+
+1 row selected.
+
+SQL> SPOOL OFF

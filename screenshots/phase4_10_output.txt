@@ -1,0 +1,331 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:18:27
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/10_validation.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Validate the load: staging vs final counts (differences explained), orphan checks (must be 0), constraint status,
+SQL> -- table sizes, and EXPLAIN PLAN for a vehicle-history query before and after the composite index.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db after 07_load_tables.sql. Re-runnable (the index is recreated).
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET LINESIZE 220 PAGESIZE 100
+SQL> COLUMN table_name FORMAT A18
+SQL> COLUMN stage_table FORMAT A20
+SQL> COLUMN final_table FORMAT A30
+SQL> COLUMN explanation FORMAT A100
+SQL> COLUMN check_name FORMAT A60
+SQL> COLUMN size_note FORMAT A70
+SQL> COLUMN plan_table_output FORMAT A200
+SQL> 
+SQL> PROMPT === A. Staging vs final row counts, every difference explained ===
+=== A. Staging vs final row counts, every difference explained ===
+SQL> WITH x AS (
+  2    SELECT 'STG_TEST_RESULT' AS stage_table, 'INSPECTION' AS final_table, (SELECT COUNT(*) FROM stg_test_result) AS stage_rows, (SELECT COUNT(*) FROM inspection) AS final_rows, 'one test = one inspection; no row dropped' AS explanation FROM dual UNION ALL
+  3    SELECT 'STG_TEST_RESULT', 'VEHICLE (distinct vehicle_id)', (SELECT COUNT(*) FROM stg_test_result), (SELECT COUNT(*) FROM vehicle), 'tests repeat the vehicle: 4,815 tests belong to 2,162 vehicles (about 2.23 tests each)' FROM dual UNION ALL
+  4    SELECT 'STG_TEST_RESULT', 'MAKE (distinct make)', (SELECT COUNT(DISTINCT make) FROM stg_test_result), (SELECT COUNT(*) FROM make), 'raw has 62 spellings; HARLEY DAVIDSON merged into HARLEY-DAVIDSON gives 61' FROM dual UNION ALL
+  5    SELECT 'STG_TEST_RESULT', 'MODEL (distinct make+model)', (SELECT COUNT(*) FROM (SELECT DISTINCT make, model FROM stg_test_result)), (SELECT COUNT(*) FROM model), 'upper-casing 19 models and merging HARLEY DAVIDSON neither adds nor removes a (make, model) pair' FROM dual UNION ALL
+  6    SELECT 'STG_TEST_ITEM', 'FAILURE_ITEM', (SELECT COUNT(*) FROM stg_test_item), (SELECT COUNT(*) FROM failure_item), '17 fully identical duplicate rows removed (6,956 - 17 = 6,939); the 3 pairs differing in type/mark are kept' FROM dual UNION ALL
+  7    SELECT 'STG_ITEM_DETAIL', 'REJECTION_REASON', (SELECT COUNT(*) FROM stg_item_detail), (SELECT COUNT(*) FROM rejection_reason), 'file repeats each rfr_id once per test class with identical text: one row per rfr_id kept' FROM dual UNION ALL
+  8    SELECT 'STG_ITEM_GROUP', 'TEST_ITEM', (SELECT COUNT(*) FROM stg_item_group), (SELECT COUNT(*) FROM test_item), 'file repeats each item once per test class with identical text: one row per test_item_id kept' FROM dual UNION ALL
+  9    SELECT 'STG_FUEL_TYPE', 'FUEL_TYPE', (SELECT COUNT(*) FROM stg_fuel_type), (SELECT COUNT(*) FROM fuel_type), 'no difference' FROM dual UNION ALL
+ 10    SELECT 'STG_TEST_TYPE', 'TEST_TYPE', (SELECT COUNT(*) FROM stg_test_type), (SELECT COUNT(*) FROM test_type), 'no difference' FROM dual UNION ALL
+ 11    SELECT 'STG_TEST_OUTCOME', 'TEST_OUTCOME', (SELECT COUNT(*) FROM stg_test_outcome), (SELECT COUNT(*) FROM test_outcome), 'no difference' FROM dual UNION ALL
+ 12    SELECT 'STG_RFR_LOCATION', 'RFR_LOCATION', (SELECT COUNT(*) FROM stg_rfr_location), (SELECT COUNT(*) FROM rfr_location), 'no difference' FROM dual)
+ 13  SELECT stage_table, final_table, stage_rows, final_rows, stage_rows - final_rows AS difference, explanation FROM x;
+
+STAGE_TABLE          FINAL_TABLE                    STAGE_ROWS FINAL_ROWS DIFFERENCE EXPLANATION
+-------------------- ------------------------------ ---------- ---------- ---------- ----------------------------------------------------------------------------------------------------
+STG_TEST_RESULT      INSPECTION                           4815       4815          0 one test = one inspection; no row dropped
+STG_TEST_RESULT      VEHICLE (distinct vehicle_id)        4815       2162       2653 tests repeat the vehicle: 4,815 tests belong to 2,162 vehicles (about 2.23 tests each)
+STG_TEST_RESULT      MAKE (distinct make)                   62         61          1 raw has 62 spellings; HARLEY DAVIDSON merged into HARLEY-DAVIDSON gives 61
+STG_TEST_RESULT      MODEL (distinct make+model)           495        495          0 upper-casing 19 models and merging HARLEY DAVIDSON neither adds nor removes a (make, model) pair
+STG_TEST_ITEM        FAILURE_ITEM                         6956       6939         17 17 fully identical duplicate rows removed (6,956 - 17 = 6,939); the 3 pairs differing in type/mark a
+                                                                                     re kept
+
+STG_ITEM_DETAIL      REJECTION_REASON                    21069       7505      13564 file repeats each rfr_id once per test class with identical text: one row per rfr_id kept
+STG_ITEM_GROUP       TEST_ITEM                            4136       1273       2863 file repeats each item once per test class with identical text: one row per test_item_id kept
+STG_FUEL_TYPE        FUEL_TYPE                              14         14          0 no difference
+STG_TEST_TYPE        TEST_TYPE                               6          6          0 no difference
+STG_TEST_OUTCOME     TEST_OUTCOME                            7          7          0 no difference
+STG_RFR_LOCATION     RFR_LOCATION                          129        129          0 no difference
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT === A2. Extra tables with no staging source ===
+=== A2. Extra tables with no staging source ===
+SQL> SELECT 'ODOMETER_ALERT' AS table_name, COUNT(*) AS n, 'generated: one OPEN alert per FLAGGED inspection' AS explanation FROM odometer_alert UNION ALL
+  2  SELECT 'APP_USER', COUNT(*), '3 DEMO users (one per role), not raw data' FROM app_user UNION ALL
+  3  SELECT 'AUDIT_LOG', COUNT(*), 'empty by design: filled by triggers in the PL/SQL phase' FROM audit_log;
+
+TABLE_NAME                  N EXPLANATION
+------------------ ---------- ----------------------------------------------------------------------------------------------------
+ODOMETER_ALERT             11 generated: one OPEN alert per FLAGGED inspection
+APP_USER                    3 3 DEMO users (one per role), not raw data
+AUDIT_LOG                   0 empty by design: filled by triggers in the PL/SQL phase
+
+3 rows selected.
+
+SQL> 
+SQL> PROMPT === A3. Alerts vs drops: 11 expected from the dataset card ===
+=== A3. Alerts vs drops: 11 expected from the dataset card ===
+SQL> SELECT (SELECT COUNT(*) FROM inspection WHERE status = 'FLAGGED') AS flagged_inspections, (SELECT COUNT(*) FROM odometer_alert) AS alerts,
+  2  	    (SELECT COUNT(*) FROM odometer_alert WHERE status = 'OPEN') AS open_alerts, 11 AS dataset_card_drops FROM dual;
+
+FLAGGED_INSPECTIONS     ALERTS OPEN_ALERTS DATASET_CARD_DROPS
+------------------- ---------- ----------- ------------------
+                 11         11          11                 11
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === A4. Vehicle attributes never vary across a vehicle's tests (so one VEHICLE row loses nothing); expect 0 ===
+=== A4. Vehicle attributes never vary across a vehicle's tests (so one VEHICLE row loses nothing); expect 0 ===
+SQL> SELECT COUNT(*) AS vehicles_with_varying_attributes FROM (
+  2    SELECT vehicle_id FROM cln_test_result GROUP BY vehicle_id
+  3    HAVING COUNT(DISTINCT make) > 1 OR COUNT(DISTINCT model) > 1 OR COUNT(DISTINCT colour) > 1 OR COUNT(DISTINCT fuel_type) > 1
+  4  	   OR COUNT(DISTINCT NVL(TO_CHAR(cylinder_capacity),'-')) > 1 OR COUNT(DISTINCT first_use_date) > 1);
+
+VEHICLES_WITH_VARYING_ATTRIBUTES
+--------------------------------
+                               0
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === B. Orphan checks (every value must be 0) ===
+=== B. Orphan checks (every value must be 0) ===
+SQL> SELECT 'model.make_id -> make' AS check_name, COUNT(*) AS orphans FROM model c WHERE NOT EXISTS (SELECT 1 FROM make p WHERE p.make_id = c.make_id) UNION ALL
+  2  SELECT 'vehicle.model_id -> model', COUNT(*) FROM vehicle c WHERE NOT EXISTS (SELECT 1 FROM model p WHERE p.model_id = c.model_id) UNION ALL
+  3  SELECT 'vehicle.fuel_type_code -> fuel_type', COUNT(*) FROM vehicle c WHERE NOT EXISTS (SELECT 1 FROM fuel_type p WHERE p.fuel_type_code = c.fuel_type_code) UNION ALL
+  4  SELECT 'inspection.vehicle_id -> vehicle', COUNT(*) FROM inspection c WHERE NOT EXISTS (SELECT 1 FROM vehicle p WHERE p.vehicle_id = c.vehicle_id) UNION ALL
+  5  SELECT 'inspection.test_type_code -> test_type', COUNT(*) FROM inspection c WHERE NOT EXISTS (SELECT 1 FROM test_type p WHERE p.test_type_code = c.test_type_code) UNION ALL
+  6  SELECT 'inspection.test_outcome_code -> test_outcome', COUNT(*) FROM inspection c WHERE NOT EXISTS (SELECT 1 FROM test_outcome p WHERE p.test_outcome_code = c.test_outcome_code) UNION ALL
+  7  SELECT 'inspection.recorded_by_user_id -> app_user (non-null only)', COUNT(*) FROM inspection c WHERE c.recorded_by_user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM app_user p WHERE p.user_id = c.recorded_by_user_id) UNION ALL
+  8  SELECT 'test_item.parent_test_item_id -> test_item (non-null only)', COUNT(*) FROM test_item c WHERE c.parent_test_item_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM test_item p WHERE p.test_item_id = c.parent_test_item_id) UNION ALL
+  9  SELECT 'test_item.section_id -> test_item', COUNT(*) FROM test_item c WHERE NOT EXISTS (SELECT 1 FROM test_item p WHERE p.test_item_id = c.section_id) UNION ALL
+ 10  SELECT 'rejection_reason.test_item_id -> test_item', COUNT(*) FROM rejection_reason c WHERE NOT EXISTS (SELECT 1 FROM test_item p WHERE p.test_item_id = c.test_item_id) UNION ALL
+ 11  SELECT 'failure_item.inspection_id -> inspection', COUNT(*) FROM failure_item c WHERE NOT EXISTS (SELECT 1 FROM inspection p WHERE p.inspection_id = c.inspection_id) UNION ALL
+ 12  SELECT 'failure_item.rfr_id -> rejection_reason', COUNT(*) FROM failure_item c WHERE NOT EXISTS (SELECT 1 FROM rejection_reason p WHERE p.rfr_id = c.rfr_id) UNION ALL
+ 13  SELECT 'failure_item.location_id -> rfr_location', COUNT(*) FROM failure_item c WHERE NOT EXISTS (SELECT 1 FROM rfr_location p WHERE p.location_id = c.location_id) UNION ALL
+ 14  SELECT 'odometer_alert.flagged_inspection_id -> inspection', COUNT(*) FROM odometer_alert c WHERE NOT EXISTS (SELECT 1 FROM inspection p WHERE p.inspection_id = c.flagged_inspection_id) UNION ALL
+ 15  SELECT 'odometer_alert.previous_inspection_id -> inspection', COUNT(*) FROM odometer_alert c WHERE NOT EXISTS (SELECT 1 FROM inspection p WHERE p.inspection_id = c.previous_inspection_id) UNION ALL
+ 16  SELECT 'odometer_alert.corrected_inspection_id -> inspection (non-null only)', COUNT(*) FROM odometer_alert c WHERE c.corrected_inspection_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inspection p WHERE p.inspection_id = c.corrected_inspection_id) UNION ALL
+ 17  SELECT 'odometer_alert.reviewed_by_user_id -> app_user (non-null only)', COUNT(*) FROM odometer_alert c WHERE c.reviewed_by_user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM app_user p WHERE p.user_id = c.reviewed_by_user_id) UNION ALL
+ 18  SELECT 'audit_log.user_id -> app_user', COUNT(*) FROM audit_log c WHERE NOT EXISTS (SELECT 1 FROM app_user p WHERE p.user_id = c.user_id);
+
+CHECK_NAME                                                      ORPHANS
+------------------------------------------------------------ ----------
+model.make_id -> make                                                 0
+vehicle.model_id -> model                                             0
+vehicle.fuel_type_code -> fuel_type                                   0
+inspection.vehicle_id -> vehicle                                      0
+inspection.test_type_code -> test_type                                0
+inspection.test_outcome_code -> test_outcome                          0
+inspection.recorded_by_user_id -> app_user (non-null only)            0
+test_item.parent_test_item_id -> test_item (non-null only)            0
+test_item.section_id -> test_item                                     0
+rejection_reason.test_item_id -> test_item                            0
+failure_item.inspection_id -> inspection                              0
+failure_item.rfr_id -> rejection_reason                               0
+failure_item.location_id -> rfr_location                              0
+odometer_alert.flagged_inspection_id -> inspection                    0
+odometer_alert.previous_inspection_id -> inspection                   0
+odometer_alert.corrected_inspection_id -> inspection (non-nu          0
+ll only)
+
+odometer_alert.reviewed_by_user_id -> app_user (non-null onl          0
+y)
+
+audit_log.user_id -> app_user                                         0
+
+18 rows selected.
+
+SQL> 
+SQL> PROMPT === B2. Alert logic: each alert flags an inspection with status FLAGGED and a reading lower than the previous one (expect 0 violations) ===
+=== B2. Alert logic: each alert flags an inspection with status FLAGGED and a reading lower than the previous one (expect 0 violations) ===
+SQL> SELECT COUNT(*) AS violations FROM odometer_alert a JOIN inspection f ON f.inspection_id = a.flagged_inspection_id
+  2    JOIN inspection p ON p.inspection_id = a.previous_inspection_id
+  3   WHERE NOT (f.status = 'FLAGGED' AND f.odometer_reading < p.odometer_reading AND f.vehicle_id = p.vehicle_id);
+
+VIOLATIONS
+----------
+         0
+
+1 row selected.
+
+SQL> SELECT COUNT(*) AS flagged_without_alert FROM inspection i WHERE i.status = 'FLAGGED' AND NOT EXISTS (SELECT 1 FROM odometer_alert a WHERE a.flagged_inspection_id = i.inspection_id);
+
+FLAGGED_WITHOUT_ALERT
+---------------------
+                    0
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === C. Constraints: anything not ENABLED/VALIDATED on the tables? (expect 0 rows) ===
+=== C. Constraints: anything not ENABLED/VALIDATED on the tables? (expect 0 rows) ===
+SQL> SELECT constraint_name, constraint_type, table_name, status, validated FROM user_constraints
+  2   WHERE table_name IN (SELECT table_name FROM user_tables) AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
+
+no rows selected
+
+SQL> SELECT COUNT(*) AS table_constraints, SUM(CASE WHEN status = 'ENABLED' AND validated = 'VALIDATED' THEN 1 ELSE 0 END) AS enabled_validated
+  2  FROM user_constraints WHERE table_name IN (SELECT table_name FROM user_tables);
+
+TABLE_CONSTRAINTS ENABLED_VALIDATED
+----------------- -----------------
+              124               124
+
+1 row selected.
+
+SQL> SELECT constraint_name, constraint_type, table_name AS view_name, status, validated FROM user_constraints WHERE constraint_type IN ('O','V');
+
+CONSTRAINT_NAME                                                                                                                  C
+-------------------------------------------------------------------------------------------------------------------------------- -
+VIEW_NAME                                                                                                                        STATUS   VALIDATED
+-------------------------------------------------------------------------------------------------------------------------------- -------- -------------
+RO_VW_VEHICLE_HISTORY                                                                                                            O
+VW_VEHICLE_HISTORY                                                                                                               ENABLED  NOT VALIDATED
+
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === D. Table sizes (main tables should hold 100-500+ rows) ===
+=== D. Table sizes (main tables should hold 100-500+ rows) ===
+SQL> SELECT t.table_name, t.n AS row_count,
+  2  	    CASE WHEN t.main = 'Y' AND t.n >= 100 THEN 'main table, >= 100 rows: OK'
+  3  		 WHEN t.main = 'Y' THEN 'main table BELOW 100: CHECK'
+  4  		 ELSE 'reference/small by nature' END AS size_note
+  5  FROM (SELECT 'VEHICLE' AS table_name, COUNT(*) AS n, 'Y' AS main FROM vehicle UNION ALL SELECT 'INSPECTION', COUNT(*), 'Y' FROM inspection UNION ALL
+  6  	   SELECT 'FAILURE_ITEM', COUNT(*), 'Y' FROM failure_item UNION ALL SELECT 'REJECTION_REASON', COUNT(*), 'Y' FROM rejection_reason UNION ALL
+  7  	   SELECT 'TEST_ITEM', COUNT(*), 'Y' FROM test_item UNION ALL SELECT 'MODEL', COUNT(*), 'Y' FROM model UNION ALL
+  8  	   SELECT 'RFR_LOCATION', COUNT(*), 'Y' FROM rfr_location UNION ALL SELECT 'MAKE', COUNT(*), 'N' FROM make UNION ALL
+  9  	   SELECT 'FUEL_TYPE', COUNT(*), 'N' FROM fuel_type UNION ALL SELECT 'TEST_TYPE', COUNT(*), 'N' FROM test_type UNION ALL
+ 10  	   SELECT 'TEST_OUTCOME', COUNT(*), 'N' FROM test_outcome UNION ALL SELECT 'ODOMETER_ALERT', COUNT(*), 'N' FROM odometer_alert UNION ALL
+ 11  	   SELECT 'APP_USER', COUNT(*), 'N' FROM app_user UNION ALL SELECT 'AUDIT_LOG', COUNT(*), 'N' FROM audit_log) t ORDER BY t.n DESC;
+
+TABLE_NAME          ROW_COUNT SIZE_NOTE
+------------------ ---------- ----------------------------------------------------------------------
+REJECTION_REASON         7505 main table, >= 100 rows: OK
+FAILURE_ITEM             6939 main table, >= 100 rows: OK
+INSPECTION               4815 main table, >= 100 rows: OK
+VEHICLE                  2162 main table, >= 100 rows: OK
+TEST_ITEM                1273 main table, >= 100 rows: OK
+MODEL                     495 main table, >= 100 rows: OK
+RFR_LOCATION              129 main table, >= 100 rows: OK
+MAKE                       61 reference/small by nature
+FUEL_TYPE                  14 reference/small by nature
+ODOMETER_ALERT             11 reference/small by nature
+TEST_OUTCOME                7 reference/small by nature
+TEST_TYPE                   6 reference/small by nature
+APP_USER                    3 reference/small by nature
+AUDIT_LOG                   0 reference/small by nature
+
+14 rows selected.
+
+SQL> 
+SQL> PROMPT === E. EXPLAIN PLAN: vehicle history by vehicle_id + test_date, before and after the composite index ===
+=== E. EXPLAIN PLAN: vehicle history by vehicle_id + test_date, before and after the composite index ===
+SQL> -- fresh optimizer statistics so the plans reflect the loaded data
+SQL> EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'INSPECTION', cascade => TRUE);
+
+PL/SQL procedure successfully completed.
+
+SQL> -- pick a vehicle with several tests
+SQL> COLUMN hv NEW_VALUE hv NOPRINT
+SQL> SELECT vehicle_id AS hv FROM (SELECT vehicle_id FROM inspection GROUP BY vehicle_id ORDER BY COUNT(*) DESC, vehicle_id) WHERE ROWNUM = 1;
+
+
+
+
+1 row selected.
+
+SQL> -- clear plans of earlier runs so DBMS_XPLAN shows only this run
+SQL> DELETE FROM plan_table WHERE statement_id IN ('before_idx', 'after_idx');
+
+0 rows deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> PROMPT --- E1. BEFORE: composite index dropped
+--- E1. BEFORE: composite index dropped
+SQL> DROP INDEX idx_inspection_vehicle_id_test_date;
+
+Index dropped.
+
+SQL> EXPLAIN PLAN SET STATEMENT_ID = 'before_idx' FOR
+  2  SELECT inspection_id, test_date, odometer_reading, status FROM inspection
+  3   WHERE vehicle_id = &hv AND test_date >= DATE '2022-01-01' ORDER BY test_date;
+
+Explained.
+
+SQL> SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, 'before_idx', 'BASIC +COST +ROWS'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 588342894
+
+--------------------------------------------------------------
+| Id  | Operation          | Name       | Rows  | Cost (%CPU)|
+--------------------------------------------------------------
+|   0 | SELECT STATEMENT   |            |     2 |    14   (8)|
+|   1 |  SORT ORDER BY     |            |     2 |    14   (8)|
+|   2 |   TABLE ACCESS FULL| INSPECTION |     2 |    13   (0)|
+--------------------------------------------------------------
+
+9 rows selected.
+
+SQL> PROMPT --- E2. recreate the composite index in TKM_IDX
+--- E2. recreate the composite index in TKM_IDX
+SQL> CREATE INDEX idx_inspection_vehicle_id_test_date ON inspection (vehicle_id, test_date) TABLESPACE TKM_IDX;
+
+Index created.
+
+SQL> EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'INSPECTION', cascade => TRUE);
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT index_name, tablespace_name, status FROM user_indexes WHERE index_name = 'IDX_INSPECTION_VEHICLE_ID_TEST_DATE';
+
+INDEX_NAME                                                                                                                       TABLESPACE_NAME                STATUS
+-------------------------------------------------------------------------------------------------------------------------------- ------------------------------ --------
+IDX_INSPECTION_VEHICLE_ID_TEST_DATE                                                                                              TKM_IDX                        VALID
+
+1 row selected.
+
+SQL> PROMPT --- E3. AFTER: composite index in place
+--- E3. AFTER: composite index in place
+SQL> EXPLAIN PLAN SET STATEMENT_ID = 'after_idx' FOR
+  2  SELECT inspection_id, test_date, odometer_reading, status FROM inspection
+  3   WHERE vehicle_id = &hv AND test_date >= DATE '2022-01-01' ORDER BY test_date;
+
+Explained.
+
+SQL> SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, 'after_idx', 'BASIC +COST +ROWS'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 1097842435
+
+------------------------------------------------------------------------------------------------
+| Id  | Operation                   | Name                                | Rows  | Cost (%CPU)|
+------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT            |                                     |     2 |     4   (0)|
+|   1 |  TABLE ACCESS BY INDEX ROWID| INSPECTION                          |     2 |     4   (0)|
+|   2 |   INDEX RANGE SCAN          | IDX_INSPECTION_VEHICLE_ID_TEST_DATE |     2 |     2   (0)|
+------------------------------------------------------------------------------------------------
+
+9 rows selected.
+
+SQL> SPOOL OFF

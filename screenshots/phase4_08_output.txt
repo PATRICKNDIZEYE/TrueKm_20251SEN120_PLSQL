@@ -1,0 +1,302 @@
+SQL> COLUMN pdb_name FORMAT A30
+SQL> COLUMN db_user FORMAT A15
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 21:18:21
+
+1 row selected.
+
+SQL> @/tmp/tkm_sql/08_constraint_tests.sql
+SQL> -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
+SQL> -- Purpose: Prove each constraint type works: one statement per type that MUST fail (the ORA error is the expected result),
+SQL> -- plus the DEFAULT demo. Each failing statement is on its own so SQL*Plus shows the error and carries on.
+SQL> -- Nothing is committed: the DEFAULT demo is rolled back, failed statements change nothing.
+SQL> -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db after 07_load_tables.sql.
+SQL> SET ECHO ON
+SQL> SET SQLBLANKLINES ON
+SQL> SET LINESIZE 220 PAGESIZE 100
+SQL> SET AUTOCOMMIT OFF
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> COLUMN constraint_name FORMAT A46
+SQL> COLUMN table_name FORMAT A18
+SQL> COLUMN username FORMAT A22
+SQL> COLUMN is_active FORMAT A9
+SQL> COLUMN column_name FORMAT A20
+SQL> COLUMN data_default FORMAT A20
+SQL> COLUMN view_name FORMAT A22
+SQL> 
+SQL> PROMPT === 1. PRIMARY KEY: duplicate key in FUEL_TYPE (expect ORA-00001 on PK_FUEL_TYPE) ===
+=== 1. PRIMARY KEY: duplicate key in FUEL_TYPE (expect ORA-00001 on PK_FUEL_TYPE) ===
+SQL> INSERT INTO fuel_type (fuel_type_code, fuel_type_name) VALUES ('DI', 'Diesel again');
+INSERT INTO fuel_type (fuel_type_code, fuel_type_name) VALUES ('DI', 'Diesel again')
+*
+ERROR at line 1:
+ORA-00001: unique constraint (PATRICK_ADMIN.PK_FUEL_TYPE) violated
+
+
+SQL> 
+SQL> PROMPT === 2. UNIQUE: a second fuel type with an existing NAME (expect ORA-00001 on UQ_FUEL_TYPE_FUEL_TYPE_NAME) ===
+=== 2. UNIQUE: a second fuel type with an existing NAME (expect ORA-00001 on UQ_FUEL_TYPE_FUEL_TYPE_NAME) ===
+SQL> INSERT INTO fuel_type (fuel_type_code, fuel_type_name) SELECT 'ZZ', fuel_type_name FROM fuel_type WHERE fuel_type_code = 'DI';
+INSERT INTO fuel_type (fuel_type_code, fuel_type_name) SELECT 'ZZ', fuel_type_name FROM fuel_type WHERE fuel_type_code = 'DI'
+*
+ERROR at line 1:
+ORA-00001: unique constraint (PATRICK_ADMIN.UQ_FUEL_TYPE_FUEL_TYPE_NAME) violated
+
+
+SQL> 
+SQL> PROMPT === 3. FOREIGN KEY: inspection for a vehicle that does not exist (expect ORA-02291 on FK_INSPECTION_VEHICLE) ===
+=== 3. FOREIGN KEY: inspection for a vehicle that does not exist (expect ORA-02291 on FK_INSPECTION_VEHICLE) ===
+SQL> INSERT INTO inspection (dft_test_id, vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, postcode_area)
+  2  VALUES (999000001, 999999999, 'NT', 'P', DATE '2023-01-01', 4, 'AB');
+INSERT INTO inspection (dft_test_id, vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, postcode_area)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (PATRICK_ADMIN.FK_INSPECTION_VEHICLE) violated - parent key not found
+
+
+SQL> 
+SQL> PROMPT === 4. CHECK: app_user with a role outside the allowed list (expect ORA-02290 on CK_APP_USER_ROLE) ===
+=== 4. CHECK: app_user with a role outside the allowed list (expect ORA-02290 on CK_APP_USER_ROLE) ===
+SQL> INSERT INTO app_user (username, role) VALUES ('test_bad_role', 'HACKER');
+INSERT INTO app_user (username, role) VALUES ('test_bad_role', 'HACKER')
+*
+ERROR at line 1:
+ORA-02290: check constraint (PATRICK_ADMIN.CK_APP_USER_ROLE) violated
+
+
+SQL> 
+SQL> PROMPT === 5. NOT NULL: app_user without a username (expect ORA-01400 on NN_APP_USER_USERNAME) ===
+=== 5. NOT NULL: app_user without a username (expect ORA-01400 on NN_APP_USER_USERNAME) ===
+SQL> INSERT INTO app_user (username, role) VALUES (NULL, 'BUYER');
+INSERT INTO app_user (username, role) VALUES (NULL, 'BUYER')
+                                              *
+ERROR at line 1:
+ORA-01400: cannot insert NULL into ("PATRICK_ADMIN"."APP_USER"."USERNAME")
+
+
+SQL> 
+SQL> PROMPT === 6. DEFAULT applied: is_active, created_at and status are not given, the defaults fill them ===
+=== 6. DEFAULT applied: is_active, created_at and status are not given, the defaults fill them ===
+SQL> SELECT column_name, data_default FROM user_tab_columns
+  2   WHERE (table_name = 'APP_USER' AND column_name = 'IS_ACTIVE') OR (table_name = 'INSPECTION' AND column_name IN ('STATUS','CREATED_AT'))
+  3  	 OR (table_name = 'FAILURE_ITEM' AND column_name = 'IS_DANGEROUS') OR (table_name = 'ODOMETER_ALERT' AND column_name IN ('STATUS','CREATED_AT'))
+  4   ORDER BY table_name, column_name;
+
+COLUMN_NAME          DATA_DEFAULT
+-------------------- --------------------
+IS_ACTIVE            'Y'
+IS_DANGEROUS         'N'
+CREATED_AT           SYSDATE
+STATUS               'VERIFIED'
+CREATED_AT           SYSDATE
+STATUS               'OPEN'
+
+6 rows selected.
+
+SQL> INSERT INTO app_user (username, role) VALUES ('demo_default_check', 'BUYER');
+
+1 row created.
+
+SQL> SELECT username, role, is_active AS is_active_default_Y FROM app_user WHERE username = 'demo_default_check';
+
+USERNAME               ROLE                 I
+---------------------- -------------------- -
+demo_default_check     BUYER                Y
+
+1 row selected.
+
+SQL> INSERT INTO inspection (dft_test_id, vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, postcode_area)
+  2  SELECT 999000002, MIN(vehicle_id), 'NT', 'P', DATE '2023-01-01', 4, 'AB' FROM vehicle;
+
+1 row created.
+
+SQL> SELECT dft_test_id, status AS status_default_VERIFIED, TO_CHAR(created_at,'YYYY-MM-DD HH24:MI') AS created_at_default_SYSDATE FROM inspection WHERE dft_test_id = 999000002;
+
+DFT_TEST_ID STATUS_DEF CREATED_AT_DEFAU
+----------- ---------- ----------------
+  999000002 VERIFIED   2026-12-11 21:18
+
+1 row selected.
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> SELECT COUNT(*) AS demo_rows_left_after_rollback FROM app_user WHERE username = 'demo_default_check';
+
+DEMO_ROWS_LEFT_AFTER_ROLLBACK
+-----------------------------
+                            0
+
+1 row selected.
+
+SQL> SELECT COUNT(*) AS inspection_rows FROM inspection;
+
+INSPECTION_ROWS
+---------------
+           4815
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === Constraint status listing (all should be ENABLED / VALIDATED; the view's read-only constraint is NOT VALIDATED by design) ===
+=== Constraint status listing (all should be ENABLED / VALIDATED; the view's read-only constraint is NOT VALIDATED by design) ===
+SQL> SELECT constraint_name, constraint_type, table_name, status, validated FROM user_constraints
+  2   WHERE table_name IN (SELECT table_name FROM user_tables) ORDER BY constraint_type, table_name, constraint_name;
+
+CONSTRAINT_NAME                                C TABLE_NAME         STATUS   VALIDATED
+---------------------------------------------- - ------------------ -------- -------------
+CK_APP_USER_IS_ACTIVE                          C APP_USER           ENABLED  VALIDATED
+CK_APP_USER_ROLE                               C APP_USER           ENABLED  VALIDATED
+NN_APP_USER_IS_ACTIVE                          C APP_USER           ENABLED  VALIDATED
+NN_APP_USER_ROLE                               C APP_USER           ENABLED  VALIDATED
+NN_APP_USER_USERNAME                           C APP_USER           ENABLED  VALIDATED
+NN_APP_USER_USER_ID                            C APP_USER           ENABLED  VALIDATED
+CK_AUDIT_LOG_OPERATION                         C AUDIT_LOG          ENABLED  VALIDATED
+CK_AUDIT_LOG_RESULT                            C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_ACTION_DATE                       C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_AUDIT_ID                          C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_OPERATION                         C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_RESULT                            C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_TABLE_NAME                        C AUDIT_LOG          ENABLED  VALIDATED
+NN_AUDIT_LOG_USER_ID                           C AUDIT_LOG          ENABLED  VALIDATED
+SYS_C008804                                    C CLEAN_LOG          ENABLED  VALIDATED
+CK_FAILURE_ITEM_IS_DANGEROUS                   C FAILURE_ITEM       ENABLED  VALIDATED
+CK_FAILURE_ITEM_RFR_TYPE_CODE                  C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_FAILURE_ITEM_ID                C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_INSPECTION_ID                  C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_IS_DANGEROUS                   C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_LOCATION_ID                    C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_RFR_ID                         C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FAILURE_ITEM_RFR_TYPE_CODE                  C FAILURE_ITEM       ENABLED  VALIDATED
+NN_FUEL_TYPE_FUEL_TYPE_CODE                    C FUEL_TYPE          ENABLED  VALIDATED
+NN_FUEL_TYPE_FUEL_TYPE_NAME                    C FUEL_TYPE          ENABLED  VALIDATED
+CK_INSPECTION_ODOMETER_READING                 C INSPECTION         ENABLED  VALIDATED
+CK_INSPECTION_POSTCODE_AREA                    C INSPECTION         ENABLED  VALIDATED
+CK_INSPECTION_STATUS                           C INSPECTION         ENABLED  VALIDATED
+CK_INSPECTION_TEST_CLASS_ID                    C INSPECTION         ENABLED  VALIDATED
+CK_INSPECTION_TEST_DATE                        C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_CREATED_AT                       C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_INSPECTION_ID                    C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_POSTCODE_AREA                    C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_STATUS                           C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_TEST_CLASS_ID                    C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_TEST_DATE                        C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_TEST_OUTCOME_CODE                C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_TEST_TYPE_CODE                   C INSPECTION         ENABLED  VALIDATED
+NN_INSPECTION_VEHICLE_ID                       C INSPECTION         ENABLED  VALIDATED
+CK_MAKE_MAKE_NAME                              C MAKE               ENABLED  VALIDATED
+NN_MAKE_MAKE_ID                                C MAKE               ENABLED  VALIDATED
+NN_MAKE_MAKE_NAME                              C MAKE               ENABLED  VALIDATED
+CK_MODEL_MODEL_NAME                            C MODEL              ENABLED  VALIDATED
+NN_MODEL_MAKE_ID                               C MODEL              ENABLED  VALIDATED
+NN_MODEL_MODEL_ID                              C MODEL              ENABLED  VALIDATED
+NN_MODEL_MODEL_NAME                            C MODEL              ENABLED  VALIDATED
+CK_ODOMETER_ALERT_CORRECTED_INSPECTION_ID      C ODOMETER_ALERT     ENABLED  VALIDATED
+CK_ODOMETER_ALERT_PREVIOUS_INSPECTION_ID       C ODOMETER_ALERT     ENABLED  VALIDATED
+CK_ODOMETER_ALERT_REVIEWED_AT                  C ODOMETER_ALERT     ENABLED  VALIDATED
+CK_ODOMETER_ALERT_STATUS                       C ODOMETER_ALERT     ENABLED  VALIDATED
+NN_ODOMETER_ALERT_ALERT_ID                     C ODOMETER_ALERT     ENABLED  VALIDATED
+NN_ODOMETER_ALERT_CREATED_AT                   C ODOMETER_ALERT     ENABLED  VALIDATED
+NN_ODOMETER_ALERT_FLAGGED_INSPECTION_ID        C ODOMETER_ALERT     ENABLED  VALIDATED
+NN_ODOMETER_ALERT_PREVIOUS_INSPECTION_ID       C ODOMETER_ALERT     ENABLED  VALIDATED
+NN_ODOMETER_ALERT_STATUS                       C ODOMETER_ALERT     ENABLED  VALIDATED
+CK_REJECTION_REASON_DEFICIENCY_CATEGORY        C REJECTION_REASON   ENABLED  VALIDATED
+CK_REJECTION_REASON_HAS_LOCATION_MARKER        C REJECTION_REASON   ENABLED  VALIDATED
+CK_REJECTION_REASON_IS_MINOR_ITEM              C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_DEFICIENCY_CATEGORY        C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_HAS_LOCATION_MARKER        C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_IS_MINOR_ITEM              C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_RFR_DESC                   C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_RFR_ID                     C REJECTION_REASON   ENABLED  VALIDATED
+NN_REJECTION_REASON_TEST_ITEM_ID               C REJECTION_REASON   ENABLED  VALIDATED
+CK_RFR_LOCATION_LOCATION_ID                    C RFR_LOCATION       ENABLED  VALIDATED
+NN_RFR_LOCATION_LOCATION_ID                    C RFR_LOCATION       ENABLED  VALIDATED
+CK_TEST_ITEM_PARENT_TEST_ITEM_ID               C TEST_ITEM          ENABLED  VALIDATED
+NN_TEST_ITEM_ITEM_NAME                         C TEST_ITEM          ENABLED  VALIDATED
+NN_TEST_ITEM_SECTION_ID                        C TEST_ITEM          ENABLED  VALIDATED
+NN_TEST_ITEM_TEST_ITEM_ID                      C TEST_ITEM          ENABLED  VALIDATED
+NN_TEST_OUTCOME_OUTCOME_NAME                   C TEST_OUTCOME       ENABLED  VALIDATED
+NN_TEST_OUTCOME_TEST_OUTCOME_CODE              C TEST_OUTCOME       ENABLED  VALIDATED
+NN_TEST_TYPE_TEST_TYPE_CODE                    C TEST_TYPE          ENABLED  VALIDATED
+NN_TEST_TYPE_TEST_TYPE_NAME                    C TEST_TYPE          ENABLED  VALIDATED
+CK_VEHICLE_COLOUR                              C VEHICLE            ENABLED  VALIDATED
+CK_VEHICLE_CYLINDER_CAPACITY                   C VEHICLE            ENABLED  VALIDATED
+CK_VEHICLE_FIRST_USE_DATE                      C VEHICLE            ENABLED  VALIDATED
+NN_VEHICLE_COLOUR                              C VEHICLE            ENABLED  VALIDATED
+NN_VEHICLE_FIRST_USE_DATE                      C VEHICLE            ENABLED  VALIDATED
+NN_VEHICLE_FUEL_TYPE_CODE                      C VEHICLE            ENABLED  VALIDATED
+NN_VEHICLE_MODEL_ID                            C VEHICLE            ENABLED  VALIDATED
+NN_VEHICLE_VEHICLE_ID                          C VEHICLE            ENABLED  VALIDATED
+PK_APP_USER                                    P APP_USER           ENABLED  VALIDATED
+PK_AUDIT_LOG                                   P AUDIT_LOG          ENABLED  VALIDATED
+PK_FAILURE_ITEM                                P FAILURE_ITEM       ENABLED  VALIDATED
+PK_FUEL_TYPE                                   P FUEL_TYPE          ENABLED  VALIDATED
+PK_INSPECTION                                  P INSPECTION         ENABLED  VALIDATED
+PK_MAKE                                        P MAKE               ENABLED  VALIDATED
+PK_MODEL                                       P MODEL              ENABLED  VALIDATED
+PK_ODOMETER_ALERT                              P ODOMETER_ALERT     ENABLED  VALIDATED
+PK_REJECTION_REASON                            P REJECTION_REASON   ENABLED  VALIDATED
+PK_RFR_LOCATION                                P RFR_LOCATION       ENABLED  VALIDATED
+PK_TEST_ITEM                                   P TEST_ITEM          ENABLED  VALIDATED
+PK_TEST_OUTCOME                                P TEST_OUTCOME       ENABLED  VALIDATED
+PK_TEST_TYPE                                   P TEST_TYPE          ENABLED  VALIDATED
+PK_VEHICLE                                     P VEHICLE            ENABLED  VALIDATED
+FK_AUDIT_LOG_APP_USER                          R AUDIT_LOG          ENABLED  VALIDATED
+
+CONSTRAINT_NAME                                C TABLE_NAME         STATUS   VALIDATED
+---------------------------------------------- - ------------------ -------- -------------
+FK_FAILURE_ITEM_INSPECTION                     R FAILURE_ITEM       ENABLED  VALIDATED
+FK_FAILURE_ITEM_REJECTION_REASON               R FAILURE_ITEM       ENABLED  VALIDATED
+FK_FAILURE_ITEM_RFR_LOCATION                   R FAILURE_ITEM       ENABLED  VALIDATED
+FK_INSPECTION_APP_USER                         R INSPECTION         ENABLED  VALIDATED
+FK_INSPECTION_TEST_OUTCOME                     R INSPECTION         ENABLED  VALIDATED
+FK_INSPECTION_TEST_TYPE                        R INSPECTION         ENABLED  VALIDATED
+FK_INSPECTION_VEHICLE                          R INSPECTION         ENABLED  VALIDATED
+FK_MODEL_MAKE                                  R MODEL              ENABLED  VALIDATED
+FK_ODOMETER_ALERT_APP_USER                     R ODOMETER_ALERT     ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_CORRECTED         R ODOMETER_ALERT     ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_FLAGGED           R ODOMETER_ALERT     ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_PREVIOUS          R ODOMETER_ALERT     ENABLED  VALIDATED
+FK_REJECTION_REASON_TEST_ITEM                  R REJECTION_REASON   ENABLED  VALIDATED
+FK_TEST_ITEM_TEST_ITEM                         R TEST_ITEM          ENABLED  VALIDATED
+FK_TEST_ITEM_TEST_ITEM_SECTION                 R TEST_ITEM          ENABLED  VALIDATED
+FK_VEHICLE_FUEL_TYPE                           R VEHICLE            ENABLED  VALIDATED
+FK_VEHICLE_MODEL                               R VEHICLE            ENABLED  VALIDATED
+UQ_APP_USER_USERNAME                           U APP_USER           ENABLED  VALIDATED
+UQ_FAILURE_ITEM_NATURAL                        U FAILURE_ITEM       ENABLED  VALIDATED
+UQ_FUEL_TYPE_FUEL_TYPE_NAME                    U FUEL_TYPE          ENABLED  VALIDATED
+UQ_INSPECTION_DFT_TEST_ID                      U INSPECTION         ENABLED  VALIDATED
+UQ_MAKE_MAKE_NAME                              U MAKE               ENABLED  VALIDATED
+UQ_MODEL_MAKE_ID_MODEL_NAME                    U MODEL              ENABLED  VALIDATED
+UQ_ODOMETER_ALERT_FLAGGED_INSPECTION_ID        U ODOMETER_ALERT     ENABLED  VALIDATED
+UQ_TEST_OUTCOME_OUTCOME_NAME                   U TEST_OUTCOME       ENABLED  VALIDATED
+UQ_TEST_TYPE_TEST_TYPE_NAME                    U TEST_TYPE          ENABLED  VALIDATED
+UQ_VEHICLE_DFT_VEHICLE_ID                      U VEHICLE            ENABLED  VALIDATED
+
+124 rows selected.
+
+SQL> SELECT constraint_type, COUNT(*) AS n, SUM(CASE WHEN status = 'ENABLED' AND validated = 'VALIDATED' THEN 1 ELSE 0 END) AS enabled_validated
+  2  FROM user_constraints WHERE table_name IN (SELECT table_name FROM user_tables) GROUP BY constraint_type ORDER BY 1;
+
+C          N ENABLED_VALIDATED
+- ---------- -----------------
+C         82                82
+P         14                14
+R         18                18
+U         10                10
+
+4 rows selected.
+
+SQL> SELECT constraint_name, constraint_type, table_name AS view_name, status, validated FROM user_constraints WHERE constraint_type IN ('O','V');
+
+CONSTRAINT_NAME                                C VIEW_NAME              STATUS   VALIDATED
+---------------------------------------------- - ---------------------- -------- -------------
+RO_VW_VEHICLE_HISTORY                          O VW_VEHICLE_HISTORY     ENABLED  NOT VALIDATED
+
+1 row selected.
+
+SQL> SPOOL OFF
