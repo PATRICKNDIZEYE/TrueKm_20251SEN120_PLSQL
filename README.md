@@ -89,6 +89,10 @@ Later folders (`database/`, `plsql/`, `queries/`, `tests/`, `innovation/`, `scre
 ### Selected Business Process
 **Vehicle Inspection Recording, Odometer Rollback Detection, and History Verification** — This process models how periodic vehicle inspections and odometer readings are entered by inspectors via the Streamlit interface, validated automatically by Oracle PL/SQL triggers against prior `INSPECTION` records, escalated to compliance officers via `ODOMETER_ALERT` and `AUDIT_LOG` when a lower reading is detected, and retrieved by used-car buyers as a verified history and risk report.
 
+[![TrueKm Business Process Diagram](docs/business_process/business_process_diagram.png)](docs/business_process/business_process_diagram.png)
+
+Click the image or the published link for the interactive version.
+
 ### Modeling Tool Used
 - **Tool:** diagrams.net (draw.io)
 
