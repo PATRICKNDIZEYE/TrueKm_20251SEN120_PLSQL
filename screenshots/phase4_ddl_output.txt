@@ -4,7 +4,7 @@ PDB_NAME
 DB_USER                                                                                                                          RUN_DATE
 -------------------------------------------------------------------------------------------------------------------------------- -------------------
 C_20251SEN120_PATRICK_TKM_DB
-PATRICK_ADMIN                                                                                                                    2026-12-11 20:16:54
+PATRICK_ADMIN                                                                                                                    2026-12-11 20:47:25
 
 
 dropped view VW_VEHICLE_HISTORY
@@ -268,6 +268,12 @@ Table altered.
 Table altered.
 
 
+Table altered.
+
+
+Index created.
+
+
 Index created.
 
 
@@ -467,6 +473,7 @@ FK_ODOMETER_ALERT_INSPECTION_FLAGGED           R ODOMETER_ALERT     NO ACTION  E
 FK_ODOMETER_ALERT_INSPECTION_PREVIOUS          R ODOMETER_ALERT     NO ACTION  ENABLED  VALIDATED
 FK_REJECTION_REASON_TEST_ITEM                  R REJECTION_REASON   NO ACTION  ENABLED  VALIDATED
 FK_TEST_ITEM_TEST_ITEM                         R TEST_ITEM          NO ACTION  ENABLED  VALIDATED
+FK_TEST_ITEM_TEST_ITEM_SECTION                 R TEST_ITEM          NO ACTION  ENABLED  VALIDATED
 FK_VEHICLE_FUEL_TYPE                           R VEHICLE            NO ACTION  ENABLED  VALIDATED
 FK_VEHICLE_MODEL                               R VEHICLE            NO ACTION  ENABLED  VALIDATED
 UQ_APP_USER_USERNAME                           U APP_USER                      ENABLED  VALIDATED
@@ -480,7 +487,7 @@ UQ_TEST_OUTCOME_OUTCOME_NAME                   U TEST_OUTCOME                  E
 UQ_TEST_TYPE_TEST_TYPE_NAME                    U TEST_TYPE                     ENABLED  VALIDATED
 UQ_VEHICLE_DFT_VEHICLE_ID                      U VEHICLE                       ENABLED  VALIDATED
 
-123 rows selected.
+124 rows selected.
 
 
 C          N ENABLED_VALIDATED
@@ -488,7 +495,7 @@ C          N ENABLED_VALIDATED
 C         81                81
 O          1                 0
 P         14                14
-R         17                17
+R         18                18
 U         10                10
 
 
@@ -499,7 +506,7 @@ SYS_C_NAMES
 
 DELETE_RUL          N
 ---------- ----------
-NO ACTION          14
+NO ACTION          15
 SET NULL            2
 CASCADE             1
 
@@ -540,6 +547,7 @@ IDX_REJECTION_REASON_TEST_ITEM_ID              NORMAL                     REJECT
 PK_REJECTION_REASON                            NORMAL                     REJECTION_REASON   TKM_IDX        UNIQUE
 PK_RFR_LOCATION                                NORMAL                     RFR_LOCATION       TKM_IDX        UNIQUE
 IDX_TEST_ITEM_PARENT_TEST_ITEM_ID              NORMAL                     TEST_ITEM          TKM_IDX        NONUNIQUE
+IDX_TEST_ITEM_SECTION_ID                       NORMAL                     TEST_ITEM          TKM_IDX        NONUNIQUE
 PK_TEST_ITEM                                   NORMAL                     TEST_ITEM          TKM_IDX        UNIQUE
 PK_TEST_OUTCOME                                NORMAL                     TEST_OUTCOME       TKM_IDX        UNIQUE
 UQ_TEST_OUTCOME_OUTCOME_NAME                   NORMAL                     TEST_OUTCOME       TKM_IDX        UNIQUE
@@ -550,7 +558,7 @@ IDX_VEHICLE_MODEL_ID                           NORMAL                     VEHICL
 PK_VEHICLE                                     NORMAL                     VEHICLE            TKM_IDX        UNIQUE
 UQ_VEHICLE_DFT_VEHICLE_ID                      NORMAL                     VEHICLE            TKM_IDX        UNIQUE
 
-43 rows selected.
+44 rows selected.
 
 
 no rows selected

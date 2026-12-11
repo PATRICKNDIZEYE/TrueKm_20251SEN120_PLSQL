@@ -24,6 +24,8 @@ CREATE INDEX idx_inspection_test_outcome_code ON inspection (test_outcome_code) 
 CREATE INDEX idx_inspection_recorded_by_user_id ON inspection (recorded_by_user_id) TABLESPACE TKM_IDX;
 -- walk the item hierarchy downwards
 CREATE INDEX idx_test_item_parent_test_item_id ON test_item (parent_test_item_id) TABLESPACE TKM_IDX;
+-- FK index; all items of one section
+CREATE INDEX idx_test_item_section_id ON test_item (section_id) TABLESPACE TKM_IDX;
 -- reasons of one item
 CREATE INDEX idx_rejection_reason_test_item_id ON rejection_reason (test_item_id) TABLESPACE TKM_IDX;
 -- most common defects per reason

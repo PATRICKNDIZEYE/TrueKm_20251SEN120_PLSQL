@@ -256,7 +256,7 @@ Constraint names follow the course convention: `pk_<table>`, `fk_<child>_<parent
 | test_item_id | NUMBER(10) | No | PK | DfT item id. |
 | parent_test_item_id | NUMBER(10) | Yes | FK → TEST_ITEM (NO ACTION); CK <> test_item_id | Item one level up; NULL for the root; CHECK stops an item being its own parent. |
 | item_name | VARCHAR2(100) | No | NOT NULL | Name shown on the report. |
-| section_id | NUMBER(10) | No | NOT NULL | Top-level section the item belongs to (an existing test_item_id). |
+| section_id | NUMBER(10) | No | NOT NULL; FK → TEST_ITEM (NO ACTION) | Top-level section the item belongs to; the FK makes sure it is an existing test_item_id (all 4,136 source rows satisfy it). |
 
 ### REJECTION_REASON — Catalogue of reasons for failure or advisory
 
@@ -416,6 +416,7 @@ Constraint names follow the course convention: `pk_<table>`, `fk_<child>_<parent
 | fk_inspection_test_outcome | INSPECTION | TEST_OUTCOME | NO ACTION | Lookup in use must not be deleted. |
 | fk_inspection_app_user | INSPECTION | APP_USER | ON DELETE SET NULL | The inspection stays on record if the inspector's account is removed; the author becomes unknown. |
 | fk_test_item_test_item | TEST_ITEM | TEST_ITEM | NO ACTION | An item with sub-items cannot be deleted, so the hierarchy never breaks. |
+| fk_test_item_test_item_section | TEST_ITEM | TEST_ITEM | NO ACTION | A section item cannot be deleted while items still belong to its section. |
 | fk_rejection_reason_test_item | REJECTION_REASON | TEST_ITEM | NO ACTION | Catalogue reasons must keep their item. |
 | fk_failure_item_inspection | FAILURE_ITEM | INSPECTION | ON DELETE CASCADE | A failure line cannot exist without its inspection; removing a mistaken inspection removes its lines. |
 | fk_failure_item_rejection_reason | FAILURE_ITEM | REJECTION_REASON | NO ACTION | A reason recorded on inspections must not be deleted from the catalogue. |
@@ -426,7 +427,7 @@ Constraint names follow the course convention: `pk_<table>`, `fk_<child>_<parent
 | fk_odometer_alert_app_user | ODOMETER_ALERT | APP_USER | ON DELETE SET NULL | The alert and its decision stay if the reviewer leaves; the reviewer becomes unknown. |
 | fk_audit_log_app_user | AUDIT_LOG | APP_USER | NO ACTION | Audit rows must always name the user; users with a trail are deactivated, not deleted. |
 
-Totals: 17 foreign keys — 1 CASCADE, 2 SET NULL, 14 NO ACTION.
+Totals: 18 foreign keys — 1 CASCADE, 2 SET NULL, 15 NO ACTION.
 
 ### Handling key updates without ON UPDATE CASCADE
 
@@ -446,6 +447,7 @@ All in tablespace `TKM_IDX`. PK and UNIQUE constraints also create indexes there
 | idx_inspection_test_outcome_code | INSPECTION(test_outcome_code) | FK index; outcome counts |
 | idx_inspection_recorded_by_user_id | INSPECTION(recorded_by_user_id) | FK index; SET NULL on user delete would otherwise scan the table |
 | idx_test_item_parent_test_item_id | TEST_ITEM(parent_test_item_id) | FK index; walk the hierarchy |
+| idx_test_item_section_id | TEST_ITEM(section_id) | FK index; all items of one section |
 | idx_rejection_reason_test_item_id | REJECTION_REASON(test_item_id) | FK index; reasons of an item |
 | idx_failure_item_rfr_id | FAILURE_ITEM(rfr_id) | FK index; defects per reason |
 | idx_failure_item_location_id | FAILURE_ITEM(location_id) | FK index |

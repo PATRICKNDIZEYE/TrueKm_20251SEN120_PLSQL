@@ -161,7 +161,7 @@ EM Express tablespace tree with the datafiles of TKM_DATA (`tkm_data01.dbf`), TK
 - DDL, run as `patrick_admin` in `c_20251sen120_patrick_tkm_db` (tables in `TKM_DATA`, indexes in `TKM_IDX`), in this order:
   1. [`database/ddl/00_drop_all.sql`](database/ddl/00_drop_all.sql) – drop this project's views and tables (re-runnable build)
   2. [`database/ddl/01_create_tables.sql`](database/ddl/01_create_tables.sql) – 14 tables, parents first
-  3. [`database/ddl/02_constraints.sql`](database/ddl/02_constraints.sql) – named PK, UNIQUE, CHECK and FK constraints (1 CASCADE, 2 SET NULL, 14 NO ACTION)
+  3. [`database/ddl/02_constraints.sql`](database/ddl/02_constraints.sql) – named PK, UNIQUE, CHECK and FK constraints (1 CASCADE, 2 SET NULL, 15 NO ACTION)
   4. [`database/ddl/03_indexes.sql`](database/ddl/03_indexes.sql) – FK, composite and function-based indexes
   5. [`database/ddl/04_views.sql`](database/ddl/04_views.sql) – `vw_vehicle_history` (WITH READ ONLY), `vw_inspections_per_month`, `vw_alerts_summary`
   6. [`database/ddl/05_verify_ddl.sql`](database/ddl/05_verify_ddl.sql) – constraint/index/view listing

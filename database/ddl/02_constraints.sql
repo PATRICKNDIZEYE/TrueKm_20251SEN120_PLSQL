@@ -74,6 +74,7 @@ ALTER TABLE inspection       ADD CONSTRAINT fk_inspection_test_type             
 ALTER TABLE inspection       ADD CONSTRAINT fk_inspection_test_outcome          FOREIGN KEY (test_outcome_code) REFERENCES test_outcome (test_outcome_code);
 ALTER TABLE inspection       ADD CONSTRAINT fk_inspection_app_user              FOREIGN KEY (recorded_by_user_id) REFERENCES app_user (user_id) ON DELETE SET NULL;
 ALTER TABLE test_item        ADD CONSTRAINT fk_test_item_test_item              FOREIGN KEY (parent_test_item_id) REFERENCES test_item (test_item_id);
+ALTER TABLE test_item        ADD CONSTRAINT fk_test_item_test_item_section      FOREIGN KEY (section_id) REFERENCES test_item (test_item_id);
 ALTER TABLE rejection_reason ADD CONSTRAINT fk_rejection_reason_test_item       FOREIGN KEY (test_item_id) REFERENCES test_item (test_item_id);
 ALTER TABLE failure_item     ADD CONSTRAINT fk_failure_item_inspection          FOREIGN KEY (inspection_id) REFERENCES inspection (inspection_id) ON DELETE CASCADE;
 ALTER TABLE failure_item     ADD CONSTRAINT fk_failure_item_rejection_reason    FOREIGN KEY (rfr_id) REFERENCES rejection_reason (rfr_id);

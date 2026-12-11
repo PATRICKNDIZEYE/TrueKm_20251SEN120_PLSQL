@@ -86,6 +86,7 @@ R = [
     ("APP_USER", "01", "ODOMETER_ALERT", "0N", "fk_odometer_alert_app_user", ("t", "b", .5, .5)),
 ]
 SELF_FK = "fk_test_item_test_item"
+SELF_FK2 = "fk_test_item_test_item_section"
 LABELS = {  # label positions are set automatically at the path midpoint
 }
 
@@ -205,6 +206,15 @@ def main():
     ax.text(sx + 1.75, (sy + ey) / 2, wrap(SELF_FK) + "\n[" + FKRULE[SELF_FK] + "]", rotation=90, ha="left",
             va="center", fontsize=7.5, style="italic", color="#245")
 
+    # second self relationship: section_id -> test_item_id (loop on the left side)
+    lx0 = l
+    s2, e2 = b + h * 0.15, b + h * 0.55
+    ax.plot([lx0, lx0 - 1.6, lx0 - 1.6, lx0], [s2, s2, e2, e2], color="#222", lw=1.4, zorder=1)
+    symbol(ax, (lx0, s2), (-1, 0), "0N")
+    symbol(ax, (lx0, e2), (-1, 0), "1")
+    ax.text(lx0 - 1.75, (s2 + e2) / 2, wrap(SELF_FK2) + "\n[" + FKRULE[SELF_FK2] + "]", rotation=90,
+            ha="right", va="center", fontsize=7.5, style="italic", color="#245")
+
     ax.text(-0.8, 28.6, "TrueKm final ERD - Oracle tables (crow's-foot notation)", fontsize=20, fontweight="bold", va="top")
     ax.text(-0.8, 27.8, "Parent end:  ||  exactly one (mandatory)   o|  zero or one (optional).   Child end:  o<  zero or many   o|  zero or one.  "
             "Line label = foreign key name and ON DELETE rule (NO ACTION = Oracle default).\n"
@@ -218,7 +228,7 @@ def main():
 def check_dictionary():
     """ERD relationships must equal the foreign-key decision table; tables must be the 14 dictionary tables."""
     ok = True
-    used = {r[4] for r in R} | {SELF_FK}
+    used = {r[4] for r in R} | {SELF_FK, SELF_FK2}
     if used != set(FKRULE):
         ok = False
         print("MISMATCH foreign keys", sorted(used ^ set(FKRULE)))
