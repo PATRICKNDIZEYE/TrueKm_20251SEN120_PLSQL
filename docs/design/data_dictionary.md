@@ -1,6 +1,6 @@
 # Data Dictionary — TrueKm logical design (Phase II)
 
-Logical level only in this Phase II part (Oracle data types, sizes and the final tables are in the Phase IV section further down). Design and evidence: [`normalization.md`](normalization.md). Diagram: [`erd.png`](erd.png).
+Logical level only in this Phase II part (Oracle data types, sizes and the final tables are in the Phase IV section further down). Design and evidence: [`normalization.md`](normalization.md). Diagram: [`erd.png`](erd.png) (Phase II logical ERD; final ERD: [`erd.drawio`](erd.drawio)).
 
 Legend: **PK** primary key, **FK** foreign key (→ parent table), **Req** = required (Y = NOT NULL), **Uniq** = unique on its own (a composite rule is stated in the table note). "Source" is the raw field (result file = `mot_test_result_sample.txt`, item file = `mot_test_item_sample.txt`, or a lookup file) or "system-generated".
 
@@ -136,7 +136,7 @@ Composite unique rule: (inspection_id, rfr_id, location_id, rfr_type_code, is_da
 
 # Phase IV — Oracle tables (final design)
 
-This section extends the Phase II logical dictionary above (kept unchanged as the history of the design). It describes the tables **as created** by [`database/ddl/`](../../database/ddl/) in the PDB `c_20251sen120_patrick_tkm_db`, schema `patrick_admin`, tables in `TKM_DATA`, indexes in `TKM_IDX`. Diagram: [`erd.png`](erd.png) (generated from `erd.py`, which checks itself against this section).
+This section extends the Phase II logical dictionary above (kept unchanged as the history of the design). It describes the tables **as created** by [`database/ddl/`](../../database/ddl/) in the PDB `c_20251sen120_patrick_tkm_db`, schema `patrick_admin`, tables in `TKM_DATA`, indexes in `TKM_IDX`. Final ERD source: [`erd.drawio`](erd.drawio) (draw.io), generated from the live schema by [`../../scripts/make_erd_drawio.py`](../../scripts/make_erd_drawio.py) (metadata in [`erd_metadata.tsv`](erd_metadata.tsv)). [`erd.py`](erd.py) / [`erd.png`](erd.png) remain only the Phase II logical ERD.
 
 Constraint names follow the course convention: `pk_<table>`, `fk_<child>_<parent>`, `uq_<table>_<column>`, `ck_<table>_<column>`, indexes `idx_<table>_<column>`, views `vw_<purpose>`. Every NOT NULL is also named `nn_<table>_<column>`, so no `SYS_C…` name exists. Constraint markers in the tables: **PK**, **FK**, **UQ** (unique), **CK** (check).
 
