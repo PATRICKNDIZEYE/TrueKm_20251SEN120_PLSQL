@@ -1,9 +1,10 @@
-"""Draw the TrueKm logical ERD (crow's-foot notation) -> erd.png.
+"""Draw the TrueKm final (Phase IV) ERD in crow's-foot notation -> erd.png.
 
 Graphviz (dot) and mermaid-cli are not installed here, so the crow's-foot
 symbols are drawn by hand with matplotlib.
 Run:  python3 -I docs/design/erd.py        (from the repo root)
-The script also checks that its tables and columns equal data_dictionary.md.
+Tables, columns, types and PK/FK/UQ/CK markers are read from the Phase IV section of data_dictionary.md;
+the script also checks that every relationship matches the foreign-key decision table there.
 """
 import os
 import re
@@ -15,39 +16,46 @@ from matplotlib.patches import Rectangle, Circle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# table -> (x centre, y top, [(column, key)])   key: PK, FK, "" (PK,FK not used)
-T = {
-    "MAKE": (2.5, 27, [("make_id", "PK"), ("make_name", "")]),
-    "MODEL": (2.5, 22, [("model_id", "PK"), ("make_id", "FK"), ("model_name", "")]),
-    "FUEL_TYPE": (2.5, 15.5, [("fuel_type_code", "PK"), ("fuel_type_name", "")]),
-    "TEST_TYPE": (2.5, 11, [("test_type_code", "PK"), ("test_type_name", "")]),
-    "TEST_OUTCOME": (2.5, 7, [("test_outcome_code", "PK"), ("outcome_name", "")]),
-    "AUDIT_LOG": (22, 3.3, [("audit_id", "PK"), ("user_id", "FK"), ("action_date", ""),
-                           ("table_name", ""), ("operation", ""), ("result", ""),
-                           ("record_key", ""), ("detail", "")]),
-    "VEHICLE": (13, 27, [("vehicle_id", "PK"), ("model_id", "FK"), ("fuel_type_code", "FK"),
-                         ("colour", ""), ("cylinder_capacity", ""), ("first_use_date", "")]),
-    "INSPECTION": (13, 19, [("inspection_id", "PK"), ("vehicle_id", "FK"), ("test_type_code", "FK"),
-                            ("test_outcome_code", "FK"), ("test_date", ""), ("test_class_id", ""),
-                            ("odometer_reading", ""), ("postcode_area", ""), ("status", ""),
-                            ("recorded_by_user_id", "FK"), ("created_at", "")]),
-    "APP_USER": (22, 9.9, [("user_id", "PK"), ("username", ""), ("role", ""), ("is_active", "")]),
-    "ODOMETER_ALERT": (22, 19, [("alert_id", "PK"), ("flagged_inspection_id", "FK"),
-                                ("previous_inspection_id", "FK"), ("status", ""),
-                                ("reviewed_by_user_id", "FK"), ("reviewed_at", ""),
-                                ("corrected_inspection_id", "FK"), ("created_at", "")]),
-    "FAILURE_ITEM": (13, 7.8, [("failure_item_id", "PK"), ("inspection_id", "FK"), ("rfr_id", "FK"),
-                               ("location_id", "FK"), ("rfr_type_code", ""), ("is_dangerous", "")]),
-    "RFR_LOCATION": (13, 0.5, [("location_id", "PK"), ("lateral", ""), ("longitudinal", ""),
-                              ("vertical", "")]),
-    "REJECTION_REASON": (31, 10, [("rfr_id", "PK"), ("test_item_id", "FK"), ("deficiency_category", ""),
-                                   ("rfr_desc", ""), ("inspection_manual_desc", ""),
-                                   ("advisory_text", ""), ("is_minor_item", ""),
-                                   ("has_location_marker", "")]),
-    "TEST_ITEM": (31, 22, [("test_item_id", "PK"), ("parent_test_item_id", "FK"),
-                           ("item_name", ""), ("section_id", "")]),
+# Table positions: table -> (x centre, y top). Columns, types and PK/FK/UQ/CK markers are READ from the
+# Phase IV section of data_dictionary.md (which mirrors the created Oracle tables), so the picture cannot drift.
+POS = {
+    "MAKE": (2.5, 27), "MODEL": (2.5, 22), "FUEL_TYPE": (2.5, 15.5), "TEST_TYPE": (2.5, 11),
+    "TEST_OUTCOME": (2.5, 7), "AUDIT_LOG": (22, 3.3), "VEHICLE": (13, 27), "INSPECTION": (13, 19),
+    "APP_USER": (22, 9.9), "ODOMETER_ALERT": (22, 19), "FAILURE_ITEM": (13, 7.8),
+    "RFR_LOCATION": (13, 0.5), "REJECTION_REASON": (31, 10), "TEST_ITEM": (31, 22),
 }
-W, ROW, HEAD = 5.6, 0.62, 0.8
+T = {}      # table -> (x, top, [(column, marker string, data type)])
+FKRULE = {}  # fk name -> delete rule label
+
+
+def load_dictionary():
+    text = open(os.path.join(HERE, "data_dictionary.md"), encoding="utf-8").read()
+    text = text[text.index("# Phase IV"):]
+    for m in re.finditer(r"^### (\w+) \u2014.*?\n(?:.*\n)*?\|---.*\n((?:\|.*\n?)+)", text, re.M):
+        cols = []
+        for r in m.group(2).strip().splitlines():
+            c = [x.strip() for x in r.strip().strip("|").split("|")]
+            mk = [k for k in ("PK", "FK", "UQ", "CK") if re.search(r"\b%s\b" % k, c[3])]
+            cols.append((c[0], ",".join(mk), c[1]))
+        T[m.group(1)] = (POS[m.group(1)][0], POS[m.group(1)][1], cols)
+    fk = text[text.index("## Foreign-key decision table"):]
+    for r in re.findall(r"^\| (fk_\w+) \| \w+ \| \w+ \| ([A-Z ]+?) \|", fk, re.M):
+        pass
+    for r in re.findall(r"^\| (fk_\w+) \| \w+ \| \w+ \| (ON DELETE CASCADE|ON DELETE SET NULL|NO ACTION) \|", fk, re.M):
+        FKRULE[r[0]] = r[1]
+
+
+load_dictionary()
+W, ROW, HEAD = 6.6, 0.62, 0.8
+
+
+def wrap(name):
+    """Break a long fk name at the underscore nearest its middle so labels fit the gaps."""
+    if len(name) <= 22:
+        return name
+    cuts = [i for i, ch in enumerate(name) if ch == "_"]
+    i = min(cuts, key=lambda k: abs(k - len(name) / 2))
+    return name[:i + 1] + "\n" + name[i + 1:]
 
 
 def box(t):
@@ -60,23 +68,24 @@ def box(t):
 # ends: "1" exactly one, "01" zero or one, "0N" zero or many
 # route: (parent_side, child_side, parent_offset, child_offset)  offsets in 0..1 along the side
 R = [
-    ("MAKE", "1", "MODEL", "0N", "has", ("b", "t", .5, .5)),
-    ("MODEL", "1", "VEHICLE", "0N", "has", ("r", "l", 20.7, 25.27, 6.7)),
-    ("FUEL_TYPE", "1", "VEHICLE", "0N", "fuels", ("r", "l", 14.5, 24.65, 7.3)),
-    ("VEHICLE", "1", "INSPECTION", "0N", "is tested in", ("b", "t", .5, .5)),
-    ("TEST_TYPE", "1", "INSPECTION", "0N", "classifies", ("r", "l", 10.0, 16.65, 8.0)),
-    ("TEST_OUTCOME", "1", "INSPECTION", "0N", "classifies", ("r", "l", 6.0, 16.03, 8.6)),
-    ("APP_USER", "01", "INSPECTION", "0N", "records", ("l", "b", .5, .8)),
-    ("APP_USER", "1", "AUDIT_LOG", "0N", "performs", ("b", "t", .85, .85)),
-    ("INSPECTION", "1", "FAILURE_ITEM", "0N", "lists", ("b", "t", .25, .25)),
-    ("REJECTION_REASON", "1", "FAILURE_ITEM", "0N", "describes", ("l", "r", 5.45, 5.45, 27.0)),
-    ("RFR_LOCATION", "1", "FAILURE_ITEM", "0N", "locates", ("t", "b", .5, .5)),
-    ("TEST_ITEM", "1", "REJECTION_REASON", "0N", "groups", ("b", "t", .5, .5)),
-    ("INSPECTION", "1", "ODOMETER_ALERT", "01", "raises", ("r", "l", 18.0, 17.27, 17.6)),
-    ("INSPECTION", "1", "ODOMETER_ALERT", "0N", "baseline of", ("r", "l", 17.0, 16.65, 17.6)),
-    ("INSPECTION", "01", "ODOMETER_ALERT", "0N", "corrected by", ("r", "l", 15.5, 14.17, 17.6)),
-    ("APP_USER", "01", "ODOMETER_ALERT", "0N", "reviews", ("t", "b", .5, .5)),
+    ("MAKE", "1", "MODEL", "0N", "fk_model_make", ("b", "t", .5, .5)),
+    ("MODEL", "1", "VEHICLE", "0N", "fk_vehicle_model", ("r", "l", 20.7, 25.27, 6.7)),
+    ("FUEL_TYPE", "1", "VEHICLE", "0N", "fk_vehicle_fuel_type", ("r", "l", 14.5, 24.65, 7.3)),
+    ("VEHICLE", "1", "INSPECTION", "0N", "fk_inspection_vehicle", ("b", "t", .5, .5)),
+    ("TEST_TYPE", "1", "INSPECTION", "0N", "fk_inspection_test_type", ("r", "l", 10.0, 16.65, 8.0)),
+    ("TEST_OUTCOME", "1", "INSPECTION", "0N", "fk_inspection_test_outcome", ("r", "l", 6.0, 16.03, 8.6)),
+    ("APP_USER", "01", "INSPECTION", "0N", "fk_inspection_app_user", ("l", "b", .5, .8)),
+    ("APP_USER", "1", "AUDIT_LOG", "0N", "fk_audit_log_app_user", ("b", "t", .85, .85)),
+    ("INSPECTION", "1", "FAILURE_ITEM", "0N", "fk_failure_item_inspection", ("b", "t", .25, .25)),
+    ("REJECTION_REASON", "1", "FAILURE_ITEM", "0N", "fk_failure_item_rejection_reason", ("l", "r", 5.45, 5.45, 27.0)),
+    ("RFR_LOCATION", "1", "FAILURE_ITEM", "0N", "fk_failure_item_rfr_location", ("t", "b", .5, .5)),
+    ("TEST_ITEM", "1", "REJECTION_REASON", "0N", "fk_rejection_reason_test_item", ("b", "t", .5, .5)),
+    ("INSPECTION", "1", "ODOMETER_ALERT", "01", "fk_odometer_alert_inspection_flagged", ("r", "l", 18.0, 17.27, 17.6)),
+    ("INSPECTION", "1", "ODOMETER_ALERT", "0N", "fk_odometer_alert_inspection_previous", ("r", "l", 17.0, 16.65, 17.6)),
+    ("INSPECTION", "01", "ODOMETER_ALERT", "0N", "fk_odometer_alert_inspection_corrected", ("r", "l", 15.5, 14.17, 17.6)),
+    ("APP_USER", "01", "ODOMETER_ALERT", "0N", "fk_odometer_alert_app_user", ("t", "b", .5, .5)),
 ]
+SELF_FK = "fk_test_item_test_item"
 LABELS = {  # label positions are set automatically at the path midpoint
 }
 
@@ -132,14 +141,17 @@ def main():
         ax.add_patch(Rectangle((l, b + h - HEAD), w, HEAD, fc="#dbe7f5", ec="#222", lw=1.6, zorder=3))
         ax.text(x, b + h - HEAD / 2, t, ha="center", va="center", fontsize=15,
                 fontweight="bold", zorder=6)
-        for i, (c, k) in enumerate(cols):
+        for i, (c, k, ty) in enumerate(cols):
             y = b + h - HEAD - ROW * (i + 0.5)
-            ax.text(l + 0.15, y, k, ha="left", va="center", fontsize=11, fontweight="bold",
+            ax.text(l + 0.15, y, k, ha="left", va="center", fontsize=8.5, fontweight="bold",
                     color="#a33", zorder=6, family="monospace")
-            ax.text(l + 0.95, y, c, ha="left", va="center", fontsize=12, zorder=6,
-                    family="monospace", fontweight="bold" if k == "PK" else "normal")
+            ax.text(l + 1.25, y, c, ha="left", va="center", fontsize=10.5, zorder=6,
+                    family="monospace", fontweight="bold" if "PK" in k else "normal")
+            ax.text(l + w - 0.12, y, ty, ha="right", va="center", fontsize=8, zorder=6,
+                    family="monospace", color="#555")
 
-    for p, pe, c, ce, label, route in R:
+    for p, pe, c, ce, fkn, route in R:
+        label = wrap(fkn) + "\n[" + FKRULE[fkn] + "]"
         ps, cs, po, co = route[:4]
         chan = route[4] if len(route) > 4 else None
         a, da = anchor(p, ps, po)
@@ -180,7 +192,7 @@ def main():
         if va == "center":          # vertical line: label beside the line, clear of the symbols
             lx += 0.2
             ha = "left"
-        ax.text(lx, ly, label, ha=ha, va=va, fontsize=10, style="italic",
+        ax.text(lx, ly, label, ha=ha, va=va, fontsize=7.5, style="italic",
                 color="#245", zorder=7, bbox=dict(fc="white", ec="none", pad=0.6, alpha=.9))
 
     # self relationship TEST_ITEM (parent_test_item_id -> test_item_id)
@@ -190,12 +202,13 @@ def main():
     ax.plot([sx, sx + 1.6, sx + 1.6, ex], [sy, sy, ey, ey], color="#222", lw=1.4, zorder=1)
     symbol(ax, (sx, sy), (1, 0), "0N")
     symbol(ax, (ex, ey), (1, 0), "01")
-    ax.text(sx + 1.75, (sy + ey) / 2, "is parent of", rotation=90, ha="left", va="center",
-            fontsize=10, style="italic", color="#245")
+    ax.text(sx + 1.75, (sy + ey) / 2, wrap(SELF_FK) + "\n[" + FKRULE[SELF_FK] + "]", rotation=90, ha="left",
+            va="center", fontsize=7.5, style="italic", color="#245")
 
-    ax.text(-0.8, 28.6, "TrueKm logical ERD (crow's-foot notation)", fontsize=20, fontweight="bold", va="top")
-    ax.text(-0.8, 27.8, "Parent end:  ||  exactly one    o|  zero or one.   Child end:  o<  zero or many    o|  zero or one.\n"
-            "PK primary key, FK foreign key. Logical level: no data types. Columns and rules: data_dictionary.md",
+    ax.text(-0.8, 28.6, "TrueKm final ERD - Oracle tables (crow's-foot notation)", fontsize=20, fontweight="bold", va="top")
+    ax.text(-0.8, 27.8, "Parent end:  ||  exactly one (mandatory)   o|  zero or one (optional).   Child end:  o<  zero or many   o|  zero or one.  "
+            "Line label = foreign key name and ON DELETE rule (NO ACTION = Oracle default).\n"
+            "Markers: PK primary key, FK foreign key, UQ unique, CK check. NOT NULL, DEFAULT and the CHECK rules: data_dictionary.md",
             fontsize=12, va="top")
     out = os.path.join(HERE, "erd.png")
     fig.savefig(out, bbox_inches="tight", facecolor="white")
@@ -203,20 +216,19 @@ def main():
 
 
 def check_dictionary():
-    """The ERD tables/columns/keys must equal data_dictionary.md."""
-    text = open(os.path.join(HERE, "data_dictionary.md"), encoding="utf-8").read()
-    doc = {}
-    for m in re.finditer(r"^## (\w+) —.*?\n\|.*\n\|.*\n((?:\|.*\n?)+)", text, re.M):
-        rows = [r.split("|") for r in m.group(2).strip().splitlines()]
-        doc[m.group(1)] = [(r[1].strip(), "PK" if r[3].strip().startswith("PK") else
-                            "FK" if r[3].strip().startswith("FK") else "") for r in rows]
-    erd = {t: v[2] for t, v in T.items()}
+    """ERD relationships must equal the foreign-key decision table; tables must be the 14 dictionary tables."""
     ok = True
-    for t in sorted(set(doc) | set(erd)):
-        if doc.get(t) != erd.get(t):
+    used = {r[4] for r in R} | {SELF_FK}
+    if used != set(FKRULE):
+        ok = False
+        print("MISMATCH foreign keys", sorted(used ^ set(FKRULE)))
+    if set(T) != set(POS):
+        ok = False
+        print("MISMATCH tables", sorted(set(T) ^ set(POS)))
+    for p, pe, c, ce, fkn, _ in R:  # an FK column marked FK must exist in the child
+        if not any("FK" in k for _, k, _ in T[c][2]):
             ok = False
-            print("MISMATCH", t, doc.get(t), erd.get(t))
-    print("dictionary == ERD:", ok, f"({len(erd)} tables)")
+    print("dictionary == ERD:", ok, f"({len(T)} tables, {len(used)} foreign keys)")
     return ok
 
 

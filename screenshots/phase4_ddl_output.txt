@@ -1,0 +1,578 @@
+
+PDB_NAME
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+DB_USER                                                                                                                          RUN_DATE
+-------------------------------------------------------------------------------------------------------------------------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB
+PATRICK_ADMIN                                                                                                                    2026-12-11 20:16:54
+
+
+dropped view VW_VEHICLE_HISTORY
+dropped view VW_INSPECTIONS_PER_MONTH
+dropped view VW_ALERTS_SUMMARY
+dropped table AUDIT_LOG
+dropped table ODOMETER_ALERT
+dropped table FAILURE_ITEM
+dropped table INSPECTION
+dropped table APP_USER
+dropped table VEHICLE
+dropped table REJECTION_REASON
+dropped table TEST_ITEM
+dropped table RFR_LOCATION
+dropped table TEST_OUTCOME
+dropped table TEST_TYPE
+dropped table FUEL_TYPE
+dropped table MODEL
+dropped table MAKE
+
+PL/SQL procedure successfully completed.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Table altered.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+TABLE_NAME         TABLESPACE_NAM
+------------------ --------------
+APP_USER           TKM_DATA
+AUDIT_LOG          TKM_DATA
+FAILURE_ITEM       TKM_DATA
+FUEL_TYPE          TKM_DATA
+INSPECTION         TKM_DATA
+MAKE               TKM_DATA
+MODEL              TKM_DATA
+ODOMETER_ALERT     TKM_DATA
+REJECTION_REASON   TKM_DATA
+RFR_LOCATION       TKM_DATA
+TEST_ITEM          TKM_DATA
+TEST_OUTCOME       TKM_DATA
+TEST_TYPE          TKM_DATA
+VEHICLE            TKM_DATA
+
+14 rows selected.
+
+
+CONSTRAINT_NAME                                C TABLE_NAME         DELETE_RUL STATUS   VALIDATED
+---------------------------------------------- - ------------------ ---------- -------- -------------
+CK_APP_USER_IS_ACTIVE                          C APP_USER                      ENABLED  VALIDATED
+CK_APP_USER_ROLE                               C APP_USER                      ENABLED  VALIDATED
+NN_APP_USER_IS_ACTIVE                          C APP_USER                      ENABLED  VALIDATED
+NN_APP_USER_ROLE                               C APP_USER                      ENABLED  VALIDATED
+NN_APP_USER_USERNAME                           C APP_USER                      ENABLED  VALIDATED
+NN_APP_USER_USER_ID                            C APP_USER                      ENABLED  VALIDATED
+CK_AUDIT_LOG_OPERATION                         C AUDIT_LOG                     ENABLED  VALIDATED
+CK_AUDIT_LOG_RESULT                            C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_ACTION_DATE                       C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_AUDIT_ID                          C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_OPERATION                         C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_RESULT                            C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_TABLE_NAME                        C AUDIT_LOG                     ENABLED  VALIDATED
+NN_AUDIT_LOG_USER_ID                           C AUDIT_LOG                     ENABLED  VALIDATED
+CK_FAILURE_ITEM_IS_DANGEROUS                   C FAILURE_ITEM                  ENABLED  VALIDATED
+CK_FAILURE_ITEM_RFR_TYPE_CODE                  C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_FAILURE_ITEM_ID                C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_INSPECTION_ID                  C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_IS_DANGEROUS                   C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_LOCATION_ID                    C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_RFR_ID                         C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FAILURE_ITEM_RFR_TYPE_CODE                  C FAILURE_ITEM                  ENABLED  VALIDATED
+NN_FUEL_TYPE_FUEL_TYPE_CODE                    C FUEL_TYPE                     ENABLED  VALIDATED
+NN_FUEL_TYPE_FUEL_TYPE_NAME                    C FUEL_TYPE                     ENABLED  VALIDATED
+CK_INSPECTION_ODOMETER_READING                 C INSPECTION                    ENABLED  VALIDATED
+CK_INSPECTION_POSTCODE_AREA                    C INSPECTION                    ENABLED  VALIDATED
+CK_INSPECTION_STATUS                           C INSPECTION                    ENABLED  VALIDATED
+CK_INSPECTION_TEST_CLASS_ID                    C INSPECTION                    ENABLED  VALIDATED
+CK_INSPECTION_TEST_DATE                        C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_CREATED_AT                       C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_INSPECTION_ID                    C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_POSTCODE_AREA                    C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_STATUS                           C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_TEST_CLASS_ID                    C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_TEST_DATE                        C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_TEST_OUTCOME_CODE                C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_TEST_TYPE_CODE                   C INSPECTION                    ENABLED  VALIDATED
+NN_INSPECTION_VEHICLE_ID                       C INSPECTION                    ENABLED  VALIDATED
+CK_MAKE_MAKE_NAME                              C MAKE                          ENABLED  VALIDATED
+NN_MAKE_MAKE_ID                                C MAKE                          ENABLED  VALIDATED
+NN_MAKE_MAKE_NAME                              C MAKE                          ENABLED  VALIDATED
+CK_MODEL_MODEL_NAME                            C MODEL                         ENABLED  VALIDATED
+NN_MODEL_MAKE_ID                               C MODEL                         ENABLED  VALIDATED
+NN_MODEL_MODEL_ID                              C MODEL                         ENABLED  VALIDATED
+NN_MODEL_MODEL_NAME                            C MODEL                         ENABLED  VALIDATED
+CK_ODOMETER_ALERT_CORRECTED_INSPECTION_ID      C ODOMETER_ALERT                ENABLED  VALIDATED
+CK_ODOMETER_ALERT_PREVIOUS_INSPECTION_ID       C ODOMETER_ALERT                ENABLED  VALIDATED
+CK_ODOMETER_ALERT_REVIEWED_AT                  C ODOMETER_ALERT                ENABLED  VALIDATED
+CK_ODOMETER_ALERT_STATUS                       C ODOMETER_ALERT                ENABLED  VALIDATED
+NN_ODOMETER_ALERT_ALERT_ID                     C ODOMETER_ALERT                ENABLED  VALIDATED
+NN_ODOMETER_ALERT_CREATED_AT                   C ODOMETER_ALERT                ENABLED  VALIDATED
+NN_ODOMETER_ALERT_FLAGGED_INSPECTION_ID        C ODOMETER_ALERT                ENABLED  VALIDATED
+NN_ODOMETER_ALERT_PREVIOUS_INSPECTION_ID       C ODOMETER_ALERT                ENABLED  VALIDATED
+NN_ODOMETER_ALERT_STATUS                       C ODOMETER_ALERT                ENABLED  VALIDATED
+CK_REJECTION_REASON_DEFICIENCY_CATEGORY        C REJECTION_REASON              ENABLED  VALIDATED
+CK_REJECTION_REASON_HAS_LOCATION_MARKER        C REJECTION_REASON              ENABLED  VALIDATED
+CK_REJECTION_REASON_IS_MINOR_ITEM              C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_DEFICIENCY_CATEGORY        C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_HAS_LOCATION_MARKER        C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_IS_MINOR_ITEM              C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_RFR_DESC                   C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_RFR_ID                     C REJECTION_REASON              ENABLED  VALIDATED
+NN_REJECTION_REASON_TEST_ITEM_ID               C REJECTION_REASON              ENABLED  VALIDATED
+CK_RFR_LOCATION_LOCATION_ID                    C RFR_LOCATION                  ENABLED  VALIDATED
+NN_RFR_LOCATION_LOCATION_ID                    C RFR_LOCATION                  ENABLED  VALIDATED
+CK_TEST_ITEM_PARENT_TEST_ITEM_ID               C TEST_ITEM                     ENABLED  VALIDATED
+NN_TEST_ITEM_ITEM_NAME                         C TEST_ITEM                     ENABLED  VALIDATED
+NN_TEST_ITEM_SECTION_ID                        C TEST_ITEM                     ENABLED  VALIDATED
+NN_TEST_ITEM_TEST_ITEM_ID                      C TEST_ITEM                     ENABLED  VALIDATED
+NN_TEST_OUTCOME_OUTCOME_NAME                   C TEST_OUTCOME                  ENABLED  VALIDATED
+NN_TEST_OUTCOME_TEST_OUTCOME_CODE              C TEST_OUTCOME                  ENABLED  VALIDATED
+NN_TEST_TYPE_TEST_TYPE_CODE                    C TEST_TYPE                     ENABLED  VALIDATED
+NN_TEST_TYPE_TEST_TYPE_NAME                    C TEST_TYPE                     ENABLED  VALIDATED
+CK_VEHICLE_COLOUR                              C VEHICLE                       ENABLED  VALIDATED
+CK_VEHICLE_CYLINDER_CAPACITY                   C VEHICLE                       ENABLED  VALIDATED
+CK_VEHICLE_FIRST_USE_DATE                      C VEHICLE                       ENABLED  VALIDATED
+NN_VEHICLE_COLOUR                              C VEHICLE                       ENABLED  VALIDATED
+NN_VEHICLE_FIRST_USE_DATE                      C VEHICLE                       ENABLED  VALIDATED
+NN_VEHICLE_FUEL_TYPE_CODE                      C VEHICLE                       ENABLED  VALIDATED
+NN_VEHICLE_MODEL_ID                            C VEHICLE                       ENABLED  VALIDATED
+NN_VEHICLE_VEHICLE_ID                          C VEHICLE                       ENABLED  VALIDATED
+RO_VW_VEHICLE_HISTORY                          O VW_VEHICLE_HISTORY            ENABLED  NOT VALIDATED
+PK_APP_USER                                    P APP_USER                      ENABLED  VALIDATED
+PK_AUDIT_LOG                                   P AUDIT_LOG                     ENABLED  VALIDATED
+PK_FAILURE_ITEM                                P FAILURE_ITEM                  ENABLED  VALIDATED
+PK_FUEL_TYPE                                   P FUEL_TYPE                     ENABLED  VALIDATED
+PK_INSPECTION                                  P INSPECTION                    ENABLED  VALIDATED
+PK_MAKE                                        P MAKE                          ENABLED  VALIDATED
+PK_MODEL                                       P MODEL                         ENABLED  VALIDATED
+PK_ODOMETER_ALERT                              P ODOMETER_ALERT                ENABLED  VALIDATED
+PK_REJECTION_REASON                            P REJECTION_REASON              ENABLED  VALIDATED
+PK_RFR_LOCATION                                P RFR_LOCATION                  ENABLED  VALIDATED
+PK_TEST_ITEM                                   P TEST_ITEM                     ENABLED  VALIDATED
+PK_TEST_OUTCOME                                P TEST_OUTCOME                  ENABLED  VALIDATED
+PK_TEST_TYPE                                   P TEST_TYPE                     ENABLED  VALIDATED
+PK_VEHICLE                                     P VEHICLE                       ENABLED  VALIDATED
+FK_AUDIT_LOG_APP_USER                          R AUDIT_LOG          NO ACTION  ENABLED  VALIDATED
+FK_FAILURE_ITEM_INSPECTION                     R FAILURE_ITEM       CASCADE    ENABLED  VALIDATED
+FK_FAILURE_ITEM_REJECTION_REASON               R FAILURE_ITEM       NO ACTION  ENABLED  VALIDATED
+FK_FAILURE_ITEM_RFR_LOCATION                   R FAILURE_ITEM       NO ACTION  ENABLED  VALIDATED
+FK_INSPECTION_APP_USER                         R INSPECTION         SET NULL   ENABLED  VALIDATED
+FK_INSPECTION_TEST_OUTCOME                     R INSPECTION         NO ACTION  ENABLED  VALIDATED
+FK_INSPECTION_TEST_TYPE                        R INSPECTION         NO ACTION  ENABLED  VALIDATED
+FK_INSPECTION_VEHICLE                          R INSPECTION         NO ACTION  ENABLED  VALIDATED
+FK_MODEL_MAKE                                  R MODEL              NO ACTION  ENABLED  VALIDATED
+FK_ODOMETER_ALERT_APP_USER                     R ODOMETER_ALERT     SET NULL   ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_CORRECTED         R ODOMETER_ALERT     NO ACTION  ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_FLAGGED           R ODOMETER_ALERT     NO ACTION  ENABLED  VALIDATED
+FK_ODOMETER_ALERT_INSPECTION_PREVIOUS          R ODOMETER_ALERT     NO ACTION  ENABLED  VALIDATED
+FK_REJECTION_REASON_TEST_ITEM                  R REJECTION_REASON   NO ACTION  ENABLED  VALIDATED
+FK_TEST_ITEM_TEST_ITEM                         R TEST_ITEM          NO ACTION  ENABLED  VALIDATED
+FK_VEHICLE_FUEL_TYPE                           R VEHICLE            NO ACTION  ENABLED  VALIDATED
+FK_VEHICLE_MODEL                               R VEHICLE            NO ACTION  ENABLED  VALIDATED
+UQ_APP_USER_USERNAME                           U APP_USER                      ENABLED  VALIDATED
+UQ_FAILURE_ITEM_NATURAL                        U FAILURE_ITEM                  ENABLED  VALIDATED
+UQ_FUEL_TYPE_FUEL_TYPE_NAME                    U FUEL_TYPE                     ENABLED  VALIDATED
+UQ_INSPECTION_DFT_TEST_ID                      U INSPECTION                    ENABLED  VALIDATED
+UQ_MAKE_MAKE_NAME                              U MAKE                          ENABLED  VALIDATED
+UQ_MODEL_MAKE_ID_MODEL_NAME                    U MODEL                         ENABLED  VALIDATED
+UQ_ODOMETER_ALERT_FLAGGED_INSPECTION_ID        U ODOMETER_ALERT                ENABLED  VALIDATED
+UQ_TEST_OUTCOME_OUTCOME_NAME                   U TEST_OUTCOME                  ENABLED  VALIDATED
+UQ_TEST_TYPE_TEST_TYPE_NAME                    U TEST_TYPE                     ENABLED  VALIDATED
+UQ_VEHICLE_DFT_VEHICLE_ID                      U VEHICLE                       ENABLED  VALIDATED
+
+123 rows selected.
+
+
+C          N ENABLED_VALIDATED
+- ---------- -----------------
+C         81                81
+O          1                 0
+P         14                14
+R         17                17
+U         10                10
+
+
+SYS_C_NAMES
+-----------
+          0
+
+
+DELETE_RUL          N
+---------- ----------
+NO ACTION          14
+SET NULL            2
+CASCADE             1
+
+
+INDEX_NAME                                     INDEX_TYPE                 TABLE_NAME         TABLESPACE_NAM UNIQUENESS
+---------------------------------------------- -------------------------- ------------------ -------------- ----------
+PK_APP_USER                                    NORMAL                     APP_USER           TKM_IDX        UNIQUE
+UQ_APP_USER_USERNAME                           NORMAL                     APP_USER           TKM_IDX        UNIQUE
+IDX_AUDIT_LOG_ACTION_DATE                      NORMAL                     AUDIT_LOG          TKM_IDX        NONUNIQUE
+IDX_AUDIT_LOG_USER_ID                          NORMAL                     AUDIT_LOG          TKM_IDX        NONUNIQUE
+PK_AUDIT_LOG                                   NORMAL                     AUDIT_LOG          TKM_IDX        UNIQUE
+IDX_FAILURE_ITEM_LOCATION_ID                   NORMAL                     FAILURE_ITEM       TKM_IDX        NONUNIQUE
+IDX_FAILURE_ITEM_RFR_ID                        NORMAL                     FAILURE_ITEM       TKM_IDX        NONUNIQUE
+PK_FAILURE_ITEM                                NORMAL                     FAILURE_ITEM       TKM_IDX        UNIQUE
+UQ_FAILURE_ITEM_NATURAL                        NORMAL                     FAILURE_ITEM       TKM_IDX        UNIQUE
+PK_FUEL_TYPE                                   NORMAL                     FUEL_TYPE          TKM_IDX        UNIQUE
+UQ_FUEL_TYPE_FUEL_TYPE_NAME                    NORMAL                     FUEL_TYPE          TKM_IDX        UNIQUE
+IDX_INSPECTION_RECORDED_BY_USER_ID             NORMAL                     INSPECTION         TKM_IDX        NONUNIQUE
+IDX_INSPECTION_TEST_DATE                       NORMAL                     INSPECTION         TKM_IDX        NONUNIQUE
+IDX_INSPECTION_TEST_OUTCOME_CODE               NORMAL                     INSPECTION         TKM_IDX        NONUNIQUE
+IDX_INSPECTION_TEST_TYPE_CODE                  NORMAL                     INSPECTION         TKM_IDX        NONUNIQUE
+IDX_INSPECTION_VEHICLE_ID_TEST_DATE            NORMAL                     INSPECTION         TKM_IDX        NONUNIQUE
+PK_INSPECTION                                  NORMAL                     INSPECTION         TKM_IDX        UNIQUE
+UQ_INSPECTION_DFT_TEST_ID                      NORMAL                     INSPECTION         TKM_IDX        UNIQUE
+IDX_MAKE_MAKE_NAME_UPPER                       FUNCTION-BASED NORMAL      MAKE               TKM_IDX        NONUNIQUE
+PK_MAKE                                        NORMAL                     MAKE               TKM_IDX        UNIQUE
+UQ_MAKE_MAKE_NAME                              NORMAL                     MAKE               TKM_IDX        UNIQUE
+IDX_MODEL_MAKE_ID                              NORMAL                     MODEL              TKM_IDX        NONUNIQUE
+PK_MODEL                                       NORMAL                     MODEL              TKM_IDX        UNIQUE
+UQ_MODEL_MAKE_ID_MODEL_NAME                    NORMAL                     MODEL              TKM_IDX        UNIQUE
+IDX_ODOMETER_ALERT_CORRECTED_INSPECTION_ID     NORMAL                     ODOMETER_ALERT     TKM_IDX        NONUNIQUE
+IDX_ODOMETER_ALERT_PREVIOUS_INSPECTION_ID      NORMAL                     ODOMETER_ALERT     TKM_IDX        NONUNIQUE
+IDX_ODOMETER_ALERT_REVIEWED_BY_USER_ID         NORMAL                     ODOMETER_ALERT     TKM_IDX        NONUNIQUE
+IDX_ODOMETER_ALERT_STATUS                      NORMAL                     ODOMETER_ALERT     TKM_IDX        NONUNIQUE
+PK_ODOMETER_ALERT                              NORMAL                     ODOMETER_ALERT     TKM_IDX        UNIQUE
+UQ_ODOMETER_ALERT_FLAGGED_INSPECTION_ID        NORMAL                     ODOMETER_ALERT     TKM_IDX        UNIQUE
+IDX_REJECTION_REASON_TEST_ITEM_ID              NORMAL                     REJECTION_REASON   TKM_IDX        NONUNIQUE
+PK_REJECTION_REASON                            NORMAL                     REJECTION_REASON   TKM_IDX        UNIQUE
+PK_RFR_LOCATION                                NORMAL                     RFR_LOCATION       TKM_IDX        UNIQUE
+IDX_TEST_ITEM_PARENT_TEST_ITEM_ID              NORMAL                     TEST_ITEM          TKM_IDX        NONUNIQUE
+PK_TEST_ITEM                                   NORMAL                     TEST_ITEM          TKM_IDX        UNIQUE
+PK_TEST_OUTCOME                                NORMAL                     TEST_OUTCOME       TKM_IDX        UNIQUE
+UQ_TEST_OUTCOME_OUTCOME_NAME                   NORMAL                     TEST_OUTCOME       TKM_IDX        UNIQUE
+PK_TEST_TYPE                                   NORMAL                     TEST_TYPE          TKM_IDX        UNIQUE
+UQ_TEST_TYPE_TEST_TYPE_NAME                    NORMAL                     TEST_TYPE          TKM_IDX        UNIQUE
+IDX_VEHICLE_FUEL_TYPE_CODE                     NORMAL                     VEHICLE            TKM_IDX        NONUNIQUE
+IDX_VEHICLE_MODEL_ID                           NORMAL                     VEHICLE            TKM_IDX        NONUNIQUE
+PK_VEHICLE                                     NORMAL                     VEHICLE            TKM_IDX        UNIQUE
+UQ_VEHICLE_DFT_VEHICLE_ID                      NORMAL                     VEHICLE            TKM_IDX        UNIQUE
+
+43 rows selected.
+
+
+no rows selected
+
+
+VIEW_NAME
+----------------------------
+VW_ALERTS_SUMMARY
+VW_INSPECTIONS_PER_MONTH
+VW_VEHICLE_HISTORY
+
+
+CONSTRAINT_NAME                                C VIEW_NAME                    STATUS   VALIDATED
+---------------------------------------------- - ---------------------------- -------- -------------
+RO_VW_VEHICLE_HISTORY                          O VW_VEHICLE_HISTORY           ENABLED  NOT VALIDATED
+
+
+no rows selected
+
+
+no rows selected
+
+
+no rows selected
+
