@@ -1,0 +1,29 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:30:08
+
+1 row selected.
+
+PASS rescan_history          NORMAL      current data: 11 alerts already exist -> 0 new alerts | expected=0/0 | actual=0/0
+PASS rescan_history          NORMAL      ODOMETER_ALERT count unchanged after the scan | expected=11 | actual=11
+PASS rescan_history          NORMAL      inserted drop (no alert) -> exactly 1 new alert in 1 batch | expected=1/1 | actual=1/1
+PASS rescan_history          NORMAL      new alert is OPEN and links the drop to the previous inspection | expected=OPEN/17732 | actual=OPEN/17732
+PASS rescan_history          NORMAL      the dropped inspection is now FLAGGED | expected=FLAGGED | actual=FLAGGED
+PASS rescan_history          EDGE        running it again finds nothing (idempotent) | expected=0/0 | actual=0/0
+PASS rescan_history          EDGE        IN OUT counter: caller passes 100, nothing new found -> still 100 | expected=100 | actual=100
+PASS rescan_history          EDGE        IN OUT counter: NULL from the caller is treated as 0 | expected=0 | actual=0
+PASS rescan_history          NORMAL      after ROLLBACK the alert count is back to 11 | expected=11 | actual=11
+PASS rescan_history          EDGE        BULK_LIMIT=2, 5 drops, IN OUT counter starts at 10 -> 15 in 3 batches | expected=15/3 | actual=15/3
+PASS rescan_history          INVALID     p_commit_each_batch = X | expected=-20003 | actual=-20003
+PASS rescan_history          INVALID     after the error the IN OUT counter is unchanged | expected=42 | actual=42
+PASS rescan_history          INVALID     p_commit_each_batch = NULL | expected=-20003 | actual=-20003
+PASS rescan_history          INVALID     BULK_LIMIT missing from TKM_CONFIG | expected=-20010 | actual=-20010
+PASS rescan_history          EDGE        a drop that already has an alert is not alerted twice | expected=0/0 | actual=0/0
+PASS rescan_history          NORMAL      p_commit_each_batch=Y: 1 alert created and committed | expected=1/1 | actual=1/1
+PASS rescan_history          NORMAL      after ROLLBACK the committed batch is still there (batch job commits itself) | expected=1 | actual=1
+PASS rescan_history          NORMAL      test rows cleaned up: INSPECTION count as before | expected=4815 | actual=4815
+PASS rescan_history          NORMAL      test rows cleaned up: ODOMETER_ALERT count as before | expected=11 | actual=11
+
+PL/SQL procedure successfully completed.
+

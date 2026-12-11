@@ -1,0 +1,7 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:30:21
+
+1 row selected.
+

@@ -1,0 +1,38 @@
+
+PDB_NAME                       DB_USER         RUN_DATE
+------------------------------ --------------- -------------------
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN   2026-12-11 23:29:59
+
+1 row selected.
+
+
+138 rows deleted.
+
+
+Commit complete.
+
+PASS is_valid_reading        NORMAL      typical reading 52000 | expected=Y | actual=Y
+PASS is_valid_reading        EDGE        lowest allowed reading 0 | expected=Y | actual=Y
+PASS is_valid_reading        EDGE        highest allowed reading = MAX_READING | expected=Y | actual=Y
+PASS is_valid_reading        EDGE        MAX_READING + 1 | expected=N | actual=N
+PASS is_valid_reading        EDGE        reading 1 (just above the minimum) | expected=Y | actual=Y
+PASS is_valid_reading        INVALID     negative reading -1 | expected=N | actual=N
+PASS is_valid_reading        INVALID     NULL reading | expected=N | actual=N
+PASS is_valid_reading        INVALID     fractional reading 100.5 | expected=N | actual=N
+PASS is_valid_reading        INVALID     MAX_READING missing from TKM_CONFIG | expected=-20010 | actual=-20010
+PASS is_valid_reading        INVALID     MIN_READING not numeric | expected=-20009 | actual=-20009
+PASS count_open_alerts       NORMAL      all vehicles (NULL) = OPEN alerts counted directly | expected=11 | actual=11
+PASS count_open_alerts       NORMAL      vehicle 6749 that has an alert | expected=1 | actual=1
+PASS count_open_alerts       EDGE        vehicle 6487 without any alert = 0 | expected=0 | actual=0
+PASS count_open_alerts       INVALID     unknown vehicle 99999999 | expected=-20001 | actual=-20001
+PASS avg_miles_per_year      NORMAL      vehicle 6488 (3+ readings) | expected=10032 | actual=10032
+PASS avg_miles_per_year      EDGE        vehicle with no inspection -> NULL | expected=NULL | actual=NULL
+PASS avg_miles_per_year      EDGE        only one reading -> NULL | expected=NULL | actual=NULL
+PASS avg_miles_per_year      EDGE        two readings on the same day -> NULL (no period) | expected=NULL | actual=NULL
+PASS avg_miles_per_year      EDGE        exactly 365 days and +10100 miles (10100 / (365/365.25)) | expected=10107 | actual=10107
+PASS avg_miles_per_year      INVALID     unknown vehicle 99999999 | expected=-20001 | actual=-20001
+PASS avg_miles_per_year      INVALID     NULL vehicle id | expected=-20001 | actual=-20001
+PASS avg_miles_per_year      EDGE        test vehicle rolled back: VEHICLE count back to 2162 | expected=2162 | actual=2162
+
+PL/SQL procedure successfully completed.
+
