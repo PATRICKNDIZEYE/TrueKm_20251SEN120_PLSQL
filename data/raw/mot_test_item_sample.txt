@@ -3242,7 +3242,6 @@ test_id|rfr_id|rfr_type_code|location_id|dangerous_mark
 1939036421|30895|P|27|
 1939036421|30333|A|13|
 1939036421|30333|A|17|
-test_id|rfr_id|rfr_type_code|location_id|dangerous_mark
 572141081|31194|A|27|
 572141081|32037|A|13|
 572141081|31002|A|17|

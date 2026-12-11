@@ -19,7 +19,7 @@ cut -d'|' -f1 "$R" | tail -n +2 | sort -u > /tmp/mot_sel_test_ids.txt
 : > "$I.tmp"
 for y in 2022 2023; do
   curl -sf "$B/test_data/dft_test_item_$y.zip" | funzip | \
-    awk -F'|' 'FNR==NR{s[$1]=1; next} FNR==1{ if(!h){print; h=1} next } ($1 in s)' /tmp/mot_sel_test_ids.txt - >> "$I.tmp"
+    awk -F'|' -v y="$y" 'FNR==NR{s[$1]=1; next} FNR==1{ if(y=="2022") print; next } ($1 in s)' /tmp/mot_sel_test_ids.txt - >> "$I.tmp"
 done
 mv "$I.tmp" "$I"
 # lookup tables, extracted unchanged
