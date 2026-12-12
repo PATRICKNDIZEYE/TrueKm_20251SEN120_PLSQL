@@ -21,6 +21,8 @@ def counts():
     return db.query("SELECT (SELECT COUNT(*) FROM inspection) i, (SELECT COUNT(*) FROM odometer_alert) a FROM dual").iloc[0].tolist()
 
 
+# "today" = the database's own effective date (truekm_security_pkg), so the test does not depend on host/DB clock drift
+TODAY = db.query("SELECT TRUNC(truekm_security_pkg.effective_date()) AS d FROM dual").iloc[0]["d"].date()
 before = counts()
 k = db.kpis()
 check("KPI header", k["inspections"] > 0 and k["vehicles"] > 0 and k["denied_today"] >= 0, str(k))
@@ -50,7 +52,7 @@ check("lookups", not t.empty and not o.empty)
 # write path 1: lower reading on a vehicle -> FLAGGED (rolled back afterwards)
 insp = int(db.users("INSPECTOR").iloc[0]["user_id"])
 try:
-    iid, status, alert = db.record_inspection(vid, "NT", "P", dt.date.today(), 4, 1000, "AB", insp, commit=False)
+    iid, status, alert = db.record_inspection(vid, "NT", "P", TODAY, 4, 1000, "AB", insp, commit=False)
     check("record_inspection returns status", status in ("VERIFIED", "FLAGGED"), f"id {iid} {status}")
     check("lower reading is FLAGGED with alert", status == "FLAGGED" and alert is not None, str(alert))
 except db.FriendlyDbError as e:
@@ -58,9 +60,9 @@ except db.FriendlyDbError as e:
     check("record_inspection denied cleanly by a business rule", e.code is not None and 20000 <= e.code <= 20999, f"ORA-{e.code}: {e.message}")
 
 # inspector denial card: same call with the package test clock on a Monday -> trigger denies (ORA-20101), audited
-monday = dt.date.today() + dt.timedelta(days=(7 - dt.date.today().weekday()) % 7 or 7)
+monday = TODAY + dt.timedelta(days=(7 - TODAY.weekday()) % 7 or 7)
 try:
-    db.record_inspection(vid, "NT", "P", dt.date.today(), 4, 1000, "AB", insp, commit=False, clock=monday)
+    db.record_inspection(vid, "NT", "P", TODAY, 4, 1000, "AB", insp, commit=False, clock=monday)
     check("simulated weekday is denied", False, "it succeeded")
 except db.FriendlyDbError as e:
     check("simulated weekday -> ORA-20101 denial", e.code == 20101, f"ORA-{e.code}: {e.message}")
@@ -69,7 +71,7 @@ except db.FriendlyDbError as e:
 
 # business-rule error through the app path (invalid reading)
 try:
-    db.record_inspection(vid, "NT", "P", dt.date.today(), 4, -1, "AB", insp, commit=False)
+    db.record_inspection(vid, "NT", "P", TODAY, 4, -1, "AB", insp, commit=False)
     check("invalid reading rejected", False)
 except db.FriendlyDbError as e:
     check("invalid reading -> ORA-20xxx text", e.code is not None and 20000 <= e.code <= 20999, f"ORA-{e.code}: {e.message}")

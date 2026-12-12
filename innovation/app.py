@@ -916,9 +916,9 @@ def page_insights():
     fig.update_xaxes(title=dict(text="Flagged readings per 1,000 tests", font=dict(size=11, color=SLATE)))
     st.plotly_chart(fig, config=PLOT_CFG, key="ins_rank")
     t = r.iloc[0]
-    ties = int((r["alert_rank"] == r["alert_rank"].max()).sum())
+    most = int(r["flagged"].max())
     insight_foot(f"{t['name']} has the highest alert rate ({t['alerts_per_1000']:.1f} per 1,000 tests, {int(t['flagged'])} alert in "
-                 f"{int(t['inspections']):,} tests). Each make has only 0 to 3 alerts, so the order can change with one more.",
+                 f"{int(t['inspections']):,} tests). No make has more than {most} alerts, so the order can change with one more.",
                  "RANK() OVER (ORDER BY flagged / inspections DESC)",
                  "SELECT make_name, flagged / inspections AS alert_rate,\n"
                  "       RANK() OVER (ORDER BY flagged / inspections DESC) AS alert_rank\n"
