@@ -164,7 +164,7 @@ INSPECTION_ROWS 4815   ALERT_ROWS 11
 
 **Where it could happen.** Only where SQL text is built from input. I listed every stored object that runs dynamic SQL (`user_source` search in `security/05_injection_tests.sql`): the only dynamic SQL is the new `SEARCH_VEHICLES` function (a vehicle search by make name, `security/04_search_vehicles.sql`) and the *static* `OPEN p_report FOR` in `truekm_pkg` (line 372), where PL/SQL variables are bound automatically. The risk points of a search like this are the **search value** and the **ORDER BY identifier** (an identifier cannot be a bind variable). The Streamlit app builds no SQL strings: all queries pass parameters as binds or call the package, e.g. `innovation/db.py:97` (`cur.execute(sql, params)`), `:105-106`, `:113`, `:125`, `:153`, `:158`, `:172`, `:196` (named binds `:s1`, `:a`, `:v`, `:st`, `:r`, `:n`, `:i`), and `cur.callproc(...)` at `:135`, `:189`, `:215`; the file header says "Bind variables / callproc only, no string-built SQL".
 
-**How it is prevented.** `search_vehicles` passes the make as a bind (`LIKE :pat ESCAPE '\' ... OPEN v_cur FOR v_sql USING v_pat, ...`) after escaping `%`, `_` and `\`; the sort column goes through `DBMS_ASSERT.SIMPLE_SQL_NAME` and a whitelist of four column names; length is limited to 60 characters; the row limit is a bind capped at 500.
+**How it is prevented.** `search_vehicles` passes the make as a bind (`LIKE :pat ESCAPE '\' ... OPEN v_cur FOR v_sql USING v_pat, ...`) after escaping `\` (doubled first), `%` and `_`; the sort column goes through `DBMS_ASSERT.SIMPLE_SQL_NAME` and a whitelist of four column names; length is limited to 60 characters; the row limit is a bind capped at 500.
 
 **How it was tested** (`security/05_injection_tests.sql`, spool `screenshots/phase6_injection_01_tests.txt`). The same attack strings were also run against a *concatenated* version that exists only as text inside an anonymous block (executed once, not stored), so the risk is visible and no vulnerable object is left in the schema.
 
@@ -176,6 +176,8 @@ attack 2: UNION app_user                -> 0 row(s)
 attack 1b: ' OR '1'='1' --              -> 0 row(s)
 attack 2b: UNION all_users              -> 0 row(s)
 attack 3: wildcard %                    -> 0 row(s)
+attack 3b: backslash + underscore       -> 0 row(s)
+attack 3c: backslash only               -> 0 row(s)
 attack 4: sort=model_name; DROP         -> ERROR ORA-44003: invalid SQL name
 attack 4b: sort subquery                -> ERROR ORA-44003: invalid SQL name
 attack 4c: sort=password                -> ERROR ORA-20011: search_vehicles: sort column must be one of ...

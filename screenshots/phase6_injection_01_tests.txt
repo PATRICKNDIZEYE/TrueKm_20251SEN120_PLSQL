@@ -7,7 +7,7 @@ SYSDATE_NOW
 --------------------------------                                                                                                                                                                        
 C_20251SEN120_PATRICK_TKM_DB                                                                                                                                                                            
 PATRICK_ADMIN                                                                                                                                                                                           
-2026-12-12 07:54:18 SAT                                                                                                                                                                                 
+2026-12-12 08:03:52 SAT                                                                                                                                                                                 
                                                                                                                                                                                                         
 
 
@@ -43,6 +43,8 @@ attack 2: UNION app_user              -> 0 row(s)
 attack 1b: ' OR '1'='1' --            -> 0 row(s)                                                                                                                                                       
 attack 2b: UNION all_users            -> 0 row(s)                                                                                                                                                       
 attack 3: wildcard %                  -> 0 row(s)                                                                                                                                                       
+attack 3b: backslash + underscore     -> 0 row(s)                                                                                                                                                       
+attack 3c: backslash only             -> 0 row(s)                                                                                                                                                       
 attack 4: sort=model_name; DROP       -> ERROR ORA-44003: invalid SQL name                                                                                                                              
 attack 4b: sort subquery              -> ERROR ORA-44003: invalid SQL name                                                                                                                              
 attack 4c: sort=password              -> ERROR ORA-20011: search_vehicles: sort column must be one of VEHICLE_ID, MAKE_NAME, MODEL_NAME, FIRST_USE_DATE                                                 

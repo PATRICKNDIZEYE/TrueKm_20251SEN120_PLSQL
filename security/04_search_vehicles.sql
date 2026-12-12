@@ -28,7 +28,7 @@ BEGIN
     RAISE_APPLICATION_ERROR(-20011, 'search_vehicles: sort column must be one of VEHICLE_ID, MAKE_NAME, MODEL_NAME, FIRST_USE_DATE');
   END IF;
   -- value: wildcards escaped, then passed as a bind (never concatenated)
-  v_pat := REPLACE(REPLACE(REPLACE(UPPER(TRIM(p_make)), '\', '\'), '%', '\%'), '_', '\_') || '%';
+  v_pat := REPLACE(REPLACE(REPLACE(UPPER(TRIM(p_make)), '\', '\\'), '%', '\%'), '_', '\_') || '%';
   v_sql := 'SELECT v.vehicle_id, mk.make_name, md.model_name, v.first_use_date '
         || 'FROM vehicle v JOIN model md ON md.model_id = v.model_id JOIN make mk ON mk.make_id = md.make_id '
         || 'WHERE UPPER(mk.make_name) LIKE :pat ESCAPE ''\'' '
