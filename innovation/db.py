@@ -99,12 +99,32 @@ def query(sql, params=None):
 
 
 # ---------------------------------------------------------------- read paths
+def ping():
+    """True when the PDB answers (header connection pill)."""
+    try:
+        return int(query("SELECT 1 AS ok FROM dual").iloc[0]["ok"]) == 1
+    except FriendlyDbError:
+        return False
+
+
+def rule_status():
+    """Today's Phase VI rule from truekm_security_pkg: (reason, day label). reason None = changes allowed,
+    'WEEKDAY' / 'HOLIDAY' = the triggers deny INSERT/UPDATE/DELETE today."""
+    df = query("""SELECT truekm_security_pkg.restriction_reason() AS reason,
+                         TO_CHAR(truekm_security_pkg.effective_date(), :fmt, :nls) AS day_label
+                  FROM dual""", {"fmt": "Dy DD Mon YYYY", "nls": "NLS_DATE_LANGUAGE=ENGLISH"})
+    r = df.iloc[0]
+    return r["reason"], r["day_label"]
+
+
 def kpis():
     df = query("""SELECT (SELECT COUNT(*) FROM inspection) AS inspections,
                          (SELECT COUNT(*) FROM vehicle) AS vehicles,
                          (SELECT COUNT(*) FROM odometer_alert WHERE status = :s1) AS open_alerts,
-                         (SELECT COUNT(*) FROM odometer_alert WHERE status = :s2) AS confirmed_frauds
-                  FROM dual""", {"s1": "OPEN", "s2": "CONFIRMED_FRAUD"})
+                         (SELECT COUNT(*) FROM odometer_alert WHERE status = :s2) AS confirmed_frauds,
+                         (SELECT COUNT(*) FROM audit_log WHERE result = :s3
+                                 AND action_date >= TRUNC(SYSDATE) AND action_date < TRUNC(SYSDATE) + 1) AS denied_today
+                  FROM dual""", {"s1": "OPEN", "s2": "CONFIRMED_FRAUD", "s3": "DENIED"})
     return df.iloc[0].to_dict()
 
 
@@ -165,11 +185,20 @@ def lookups():
 
 
 def audit_log(limit=50):
+    """Latest attempts. username = the APP_USER name, else the database account that made the attempt."""
     return query("""SELECT * FROM (
-                      SELECT l.audit_id, l.action_date, u.username, l.table_name, l.operation, l.result, l.record_key, l.detail
+                      SELECT l.audit_id, l.action_date, COALESCE(u.username, l.db_user) AS username, l.table_name,
+                             l.operation, l.result, l.reason, l.record_key, l.detail
                       FROM audit_log l LEFT JOIN app_user u ON u.user_id = l.user_id
                       ORDER BY l.audit_id DESC)
                     WHERE ROWNUM <= :n""", {"n": int(limit)})
+
+
+def latest_denial(table_name):
+    """Newest DENIED audit row for a table (shown under a trigger denial)."""
+    return query("""SELECT * FROM (SELECT audit_id, action_date, reason FROM audit_log
+                                   WHERE table_name = :t AND result = :r ORDER BY audit_id DESC)
+                    WHERE ROWNUM <= 1""", {"t": table_name, "r": "DENIED"})
 
 
 def audit_counts():
@@ -178,12 +207,21 @@ def audit_counts():
 
 
 # ---------------------------------------------------------------- write paths (PL/SQL only, commit on success)
-def record_inspection(vehicle_id, test_type, outcome, test_date, test_class, reading, postcode, user_id, commit=True):
+def _set_clock(cur, clock):
+    """Session-level test clock of truekm_security_pkg (dies with the connection). None = real date."""
+    if clock is not None:
+        cur.callproc("truekm_security_pkg.set_test_clock", [clock])
+
+
+def record_inspection(vehicle_id, test_type, outcome, test_date, test_class, reading, postcode, user_id, commit=True,
+                      clock=None):
     """Calls truekm_pkg.record_inspection. Returns (inspection_id, status, alert row or None).
-    commit=False rolls back at the end (used by the smoke test so no data is kept)."""
+    commit=False rolls back at the end (smoke test and the app's rehearsal mode, so no data is kept).
+    clock=date runs the call with the package test clock on that date (demo of the weekday denial)."""
     conn = connect()
     try:
         cur = conn.cursor()
+        _set_clock(cur, clock)
         iid = cur.var(oracledb.DB_TYPE_NUMBER)
         st = cur.var(oracledb.DB_TYPE_VARCHAR)
         cur.callproc("truekm_pkg.record_inspection",
@@ -207,10 +245,11 @@ def record_inspection(vehicle_id, test_type, outcome, test_date, test_class, rea
         conn.close()
 
 
-def review_alert(alert_id, decision, reviewer_id, commit=True):
+def review_alert(alert_id, decision, reviewer_id, commit=True, clock=None):
     conn = connect()
     try:
         cur = conn.cursor()
+        _set_clock(cur, clock)
         out = cur.var(oracledb.DB_TYPE_VARCHAR)
         cur.callproc("truekm_pkg.review_alert", [alert_id, decision, reviewer_id, None, out])
         status = out.getvalue()

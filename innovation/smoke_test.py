@@ -23,7 +23,10 @@ def counts():
 
 before = counts()
 k = db.kpis()
-check("KPI header", k["inspections"] > 0 and k["vehicles"] > 0, str(k))
+check("KPI header", k["inspections"] > 0 and k["vehicles"] > 0 and k["denied_today"] >= 0, str(k))
+check("header pill: ping", db.ping() is True)
+reason, day = db.rule_status()
+check("sidebar badge: rule_status", reason in (None, "WEEKDAY", "HOLIDAY"), f"{day}: {reason or 'allowed'}")
 
 vid, how = db.resolve_vehicle(543620007)
 check("resolve 543620007", vid is not None, f"vehicle_id={vid} via {how}")
@@ -53,6 +56,16 @@ try:
 except db.FriendlyDbError as e:
     # weekday/holiday trigger denial is a valid, clearly shown outcome
     check("record_inspection denied cleanly by a business rule", e.code is not None and 20000 <= e.code <= 20999, f"ORA-{e.code}: {e.message}")
+
+# inspector denial card: same call with the package test clock on a Monday -> trigger denies (ORA-20101), audited
+monday = dt.date.today() + dt.timedelta(days=(7 - dt.date.today().weekday()) % 7 or 7)
+try:
+    db.record_inspection(vid, "NT", "P", dt.date.today(), 4, 1000, "AB", insp, commit=False, clock=monday)
+    check("simulated weekday is denied", False, "it succeeded")
+except db.FriendlyDbError as e:
+    check("simulated weekday -> ORA-20101 denial", e.code == 20101, f"ORA-{e.code}: {e.message}")
+    den = db.latest_denial("INSPECTION")
+    check("denial written to AUDIT_LOG", not den.empty and den.iloc[0]["reason"] == "WEEKDAY", f"audit_id {int(den.iloc[0]['audit_id'])}")
 
 # business-rule error through the app path (invalid reading)
 try:
