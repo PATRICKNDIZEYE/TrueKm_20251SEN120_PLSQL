@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="TrueKm icon">
   <title>TrueKm</title>
-  <!-- Odometer gauge: 270-degree dial, open at the bottom -->
-  <path d="M24.54 79.46 A36 36 0 1 1 75.46 79.46" fill="none" stroke="#0B1F3A" stroke-width="9" stroke-linecap="round"/>
-  <!-- Dial ticks -->
-  <g stroke="#0B1F3A" stroke-width="4" stroke-linecap="round">
-    <line x1="25" y1="54" x2="20" y2="54"/>
-    <line x1="28.35" y1="41.5" x2="24.02" y2="39"/>
-    <line x1="37.5" y1="32.35" x2="35" y2="28.02"/>
-    <line x1="50" y1="29" x2="50" y2="24"/>
-  </g>
-  <!-- Needle that doubles as a check mark: "verified mileage" -->
-  <path d="M33 57 L45 69 L71 37" fill="none" stroke="#14B8A6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Odometer gauge: thin 270-degree monoline dial, open at the bottom, with light ticks -->
+  <!-- Needle that doubles as a subtle check mark: "verified mileage" -->
+  <path d="M24.54 79.46 A36 36 0 1 1 75.46 79.46" fill="none" stroke="#0B1F3A" stroke-width="4.5" stroke-linecap="round"/>
+    <g stroke="#0B1F3A" stroke-width="2.25" stroke-linecap="round" opacity="0.55">
+      <line x1="24.00" y1="54.00" x2="19.50" y2="54.00"/>
+      <line x1="27.48" y1="41.00" x2="23.59" y2="38.75"/>
+      <line x1="37.00" y1="31.48" x2="34.75" y2="27.59"/>
+      <line x1="50.00" y1="28.00" x2="50.00" y2="23.50"/>
+      <line x1="63.00" y1="31.48" x2="65.25" y2="27.59"/>
+      <line x1="72.52" y1="41.00" x2="76.41" y2="38.75"/>
+      <line x1="76.00" y1="54.00" x2="80.50" y2="54.00"/>
+    </g>
+    <path d="M37 56 L46 65 L65 42" fill="none" stroke="#14B8A6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
