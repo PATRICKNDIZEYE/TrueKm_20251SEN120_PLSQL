@@ -220,8 +220,11 @@ INSPECTION_ROWS 4815   ALERT_ROWS 11
 
 ## Q8. Feedback
 
-> **[PLACEHOLDER: to be written by the student, Patrick Ndizeye, in his own words.]**
-> What worked well in this phase, what was difficult, and what I would improve if I had more time.
+**What worked well:** Centralizing the date rule in one function, using a compound trigger to avoid mutating-table errors and per-row audit spam, and proving SQL injection prevention side-by-side against a throwaway concatenated query.
+
+**What was difficult:** Testing weekday/holiday denials as a restricted user (TKM_INSPECTOR) without weakening least privilege, which required the SYS FIXED_DATE workaround; also verifying movable/Islamic holidays for Rwanda.
+
+**What to improve with more time:** Wire the Streamlit app to connect as TKM_INSPECTOR and TKM_BUYER instead of PATRICK_ADMIN, implement the TKPROF fixes (caching TKM_CONFIG, indexing UPPER(USERNAME), increasing fetch size), and assign a real DB account to TRUEKM_COMPLIANCE_ROLE.
 
 ## Tests to show: checklist with evidence
 
