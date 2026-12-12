@@ -1,4 +1,5 @@
 #!/bin/sh
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 # Runs 00-04 plus the verification queries in the PDB and spools the result to screenshots/phase4_ddl_output.txt.
 # Password is read at run time (hidden) and never stored. Run from the repo root: sh database/ddl/run_all.sh
 printf 'Password for patrick_admin: '; stty -echo; read TKM_PWD; stty echo; echo

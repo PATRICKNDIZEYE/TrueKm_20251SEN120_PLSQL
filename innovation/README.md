@@ -41,7 +41,7 @@ Smoke test (connects to the PDB, exercises every page's DB call; writes are roll
 `TKM_DB_PASSWORD='<your_password>' .venv/bin/python smoke_test.py`
 
 ## Security
-- One database account is used: `PATRICK_ADMIN`. There is no least-privilege app user yet; a Phase VI part 2 task is adding application roles, and the app will then only need its `TKM_DB_USER` / password changed.
+- One database account is used: `PATRICK_ADMIN`. The Phase VI roles (`TRUEKM_INSPECTOR_ROLE`, `TRUEKM_BUYER_ROLE`, `TRUEKM_COMPLIANCE_ROLE`) exist, but the app still uses the admin account; switching to a least-privilege account only needs `TKM_DB_USER` / password changed (future work).
 - The app only **calls procedures and functions** of `truekm_pkg` (plus read-only SELECTs for lists and KPIs). It never writes with its own SQL.
 - **Bind variables only**: no SQL is built from user input, so SQL injection is not possible; vehicle ids are cast to integers first.
 - It **cannot bypass the triggers**: every write goes through the package, and the Phase VI triggers (no changes on weekdays/holidays, audit logging) fire in the database. A denial (ORA-20xxx) is shown as a clear message ("Business rule (ORA-20xxx): ..."), not a stack trace.
