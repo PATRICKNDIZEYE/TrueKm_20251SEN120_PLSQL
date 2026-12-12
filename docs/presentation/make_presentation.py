@@ -438,14 +438,14 @@ notes(s, "The rule: no data changes on weekdays or public holidays, only at week
 
 # ============================================================ 8  Innovation (live demo)
 s = new_slide(8, "Innovation: live demo", "The Streamlit app shows a buyer a verified history, while every rule stays in Oracle")
-APP_CROP = (0, 0, 0, 0.235)  # keep the header, verdict, risk gauge and mileage chart; the history table is shown live
+APP_CROP = (0, 0, 0, 0.242)  # keep the header, verdict, risk gauge and mileage chart; the history table is shown live
 px, py, pw, ph = picture(s, IMG_APP, LM, TOP - 0.05, 6.9, 4.5, align="left", crop=APP_CROP)
 text(s, LM, py + ph + 0.08, pw, 0.3, ["Vehicle 543620007: a 110,799-mile drop, flagged for review."], size=11.5, color=SLATE)
 rx = LM + pw + 0.55
 rw = W - RM - rx
 text(s, rx, TOP - 0.03, rw, 0.3, ["Demo sequence"], size=12, color=SLATE, font=FONT_MED)
 demo = [("Check vehicle 543620007:", " rollback suspected, risk 25 / 100."),
-        ("Record a lower reading", " as the inspector: saved as FLAGGED."),
+        ("Record a lower reading:", " saved as FLAGGED."),
         ("Review the alert", " as the compliance officer."),
         ("Simulate a weekday", " and try a change: blocked, ORA-20101."),
         ("Open the audit log:", " the denied attempt is recorded.")]
