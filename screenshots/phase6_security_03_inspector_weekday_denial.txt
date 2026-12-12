@@ -1,0 +1,109 @@
+
+PDB                            SESSION_USER     SYSDATE_NOW                                                                                                                                             
+------------------------------ ---------------- --------------------------------                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN    2026-12-12 07:52:08 SAT                                                                                                                                 
+
+
+INSPECTION_ROWS ALERT_ROWS LAST_AUDIT_ID                                                                                                                                                                
+--------------- ---------- -------------                                                                                                                                                                
+           4815         11           798                                                                                                                                                                
+
+
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+
+
+################ SYS freezes SYSDATE of the PDB at Monday 14-Dec-2026 10:00 (weekday)
+
+Session altered.
+
+
+System altered.
+
+
+SYSDATE_NOW                                                                                                                                                                                             
+--------------------------------                                                                                                                                                                        
+2026-12-14 10:00:00 MON                                                                                                                                                                                 
+
+################ TKM_INSPECTOR on a WEEKDAY: DENIED (ORA-20101)
+
+SESSION_USER     SYSDATE_NOW                                                                                                                                                                            
+---------------- --------------------------------                                                                                                                                                       
+TKM_INSPECTOR    2026-12-14 10:00:00 MON                                                                                                                                                                
+
+DECLARE v_id NUMBER; v_st VARCHAR2(20);
+*
+ERROR at line 1:
+ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_PKG", line 226
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_SECURITY_PKG", line 60
+ORA-06512: at "PATRICK_ADMIN.TRG_INSPECTION_COMPOUND", line 14
+ORA-04088: error during execution of trigger 'PATRICK_ADMIN.TRG_INSPECTION_COMPOUND'
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_PKG", line 185
+ORA-06512: at line 3 
+
+
+
+Rollback complete.
+
+################ SYS moves the frozen date to Saturday 26-Dec-2026 (Boxing Day, in HOLIDAYS)
+
+Session altered.
+
+
+System altered.
+
+
+SYSDATE_NOW                                                                                                                                                                                             
+--------------------------------                                                                                                                                                                        
+2026-12-26 10:00:00 SAT                                                                                                                                                                                 
+
+################ TKM_INSPECTOR on a HOLIDAY: DENIED (ORA-20102)
+
+SESSION_USER     SYSDATE_NOW                                                                                                                                                                            
+---------------- --------------------------------                                                                                                                                                       
+TKM_INSPECTOR    2026-12-26 10:00:00 SAT                                                                                                                                                                
+
+DECLARE v_id NUMBER; v_st VARCHAR2(20);
+*
+ERROR at line 1:
+ORA-20102: TrueKm rule: data changes are not allowed on public holidays (Saturday 26-Dec-2026, Boxing Day).
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_PKG", line 226
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_SECURITY_PKG", line 60
+ORA-06512: at "PATRICK_ADMIN.TRG_INSPECTION_COMPOUND", line 14
+ORA-04088: error during execution of trigger 'PATRICK_ADMIN.TRG_INSPECTION_COMPOUND'
+ORA-06512: at "PATRICK_ADMIN.TRUEKM_PKG", line 185
+ORA-06512: at line 3 
+
+
+
+Rollback complete.
+
+################ SYS puts FIXED_DATE back to NONE (real clock)
+
+Session altered.
+
+
+System altered.
+
+
+SYSDATE_NOW_REAL                                                                                                                                                                                        
+--------------------------------                                                                                                                                                                        
+FIXED_DATE_PARAMETER                                                                                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2026-12-12 07:52:12 SAT                                                                                                                                                                                 
+NONE                                                                                                                                                                                                    
+                                                                                                                                                                                                        
+
+################ Audit rows of the two denied attempts (user name TKM_INSPECTOR) and final data
+
+  AUDIT_ID ACTION_DATE                      DB_USER        TABLE_NAME                     OPERATION  RESULT     REASON   DETAIL                                                                         
+---------- -------------------------------- -------------- ------------------------------ ---------- ---------- -------- --------------------------------------------------                             
+       799 2026-12-14 10:00:00 MON          TKM_INSPECTOR  INSPECTION                     INSERT     DENIED     WEEKDAY  WEEKDAY: statement on inspection                                               
+       800 2026-12-26 10:00:00 SAT          TKM_INSPECTOR  INSPECTION                     INSERT     DENIED     HOLIDAY  HOLIDAY: statement on inspection                                               
+
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+

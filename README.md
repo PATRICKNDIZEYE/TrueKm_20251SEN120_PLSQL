@@ -224,9 +224,9 @@ Answers to the 8 design questions (written with the code): [`plsql/README.md`](p
 
 Run order (from the repository root; the password is typed at run time): `sh plsql/run_phase5.sh`, which runs `plsql/run_all.sql` (00 setup, functions 01–03, package spec 04, body 05, procedure 06, compile proof 07), then `tests/01`–`06`, `plsql/analytics/run_analytics.sql` and the markdown export.
 
-## Phase VI – Advanced programming and auditing (part 1: rule, triggers, audit log)
+## Phase VI – Advanced programming and auditing (part 1: rule, triggers, audit log; part 2: trace, security, report)
 
-Status: **part 1 done** (rule, HOLIDAYS, function, triggers, audit log, tests). **SQL Trace/TKPROF: in progress. Security/SQL injection: in progress. Report PDF: in progress.**
+Status: **done**. Part 1: rule, HOLIDAYS, function, triggers, audit log, tests. Part 2: SQL Trace/TKPROF, roles and access control, SQL injection, report (see *Phase VI part 2* below). Only Q8 (feedback) of the report is left for the student to write.
 
 **The rule (corrected 12 Dec 2026).** Employees cannot INSERT, UPDATE or DELETE on weekdays (Mon–Fri) or on public holidays. Exact implementation, in `truekm_security_pkg.restriction_reason` ([spec](plsql/triggers/02_truekm_security_pkg_spec.sql), [body](plsql/triggers/03_truekm_security_pkg_body.sql)): for the effective date `d`:
 
@@ -256,6 +256,18 @@ Why compound (report Q2): simple row triggers cannot share state with the statem
 **Run order** (repository root, inside the PDB): `@plsql/triggers/run_all.sql` (00 alter AUDIT_LOG, 01 holidays, 02/03 security package, 04 simple triggers, 05 compound trigger, 06 compile proof), then `tests/phase6_01…03`.
 
 **Demo-day steps** (Sat 12 / Sun 13 Dec 2026, real clock, nothing to set): (1) data changes work today because it is a weekend and not a holiday; (2) to *show* the rule on a weekday, in a `patrick_admin` session run `EXEC truekm_security_pkg.set_test_clock(DATE '2026-12-14')` (Monday → INSERT/UPDATE/DELETE denied with ORA-20101) and `DATE '2026-12-26'` (Boxing Day → ORA-20102); `DATE '2026-12-19'` is allowed; (3) `EXEC truekm_security_pkg.clear_test_clock` when done (the clock is per session and ends with it); (4) show `SELECT db_user, operation, result, reason, detail FROM audit_log ORDER BY audit_id DESC` ([`queries/05_audit_log.sql`](queries/05_audit_log.sql)); (5) after the demo, reset the data with [`database/tests/99_reset_demo_data.sql`](database/tests/99_reset_demo_data.sql): it deletes inspections above id 19264, alerts above id 85 (and their failure items) to return to INSPECTION 4,815 / ODOMETER_ALERT 11, and keeps AUDIT_LOG. **Run it on a weekend, or set the test clock to a weekend first** (e.g. `DATE '2026-12-19'`): on a weekday or holiday the triggers deny its DELETEs and it reports `NOT RESET`. The DB password is never stored in the repository: set `TKM_DB_PASSWORD` (app) in the environment at run time.
+
+## Phase VI part 2 – SQL Trace/TKPROF, security, SQL injection and report
+
+| Deliverable | Where |
+|---|---|
+| **Report (Q1–Q7 answered with evidence, Q8 left as a placeholder for the student)** | [`docs/phase6_report.pdf`](docs/phase6_report.pdf), source [`docs/phase6_report.md`](docs/phase6_report.md), built by [`docs/make_phase6_report.py`](docs/make_phase6_report.py) (Markdown → HTML → headless Chrome) |
+| **SQL Trace + TKPROF (Task 5, Q4)** | [`trace/`](trace/): [`tkm_txn1_tkprof.txt`](trace/tkm_txn1_tkprof.txt) (buyer read path), [`tkm_txn2_tkprof.txt`](trace/tkm_txn2_tkprof.txt) (write path, rolled back), [`tkm_parse_contrast_tkprof.txt`](trace/tkm_parse_contrast_tkprof.txt) (literals vs binds), scripts, and [`trace/README.md`](trace/README.md) comparing parse/execute/fetch counts and times with what I would change |
+| **Access control (Task 6, Q5)** | [`security/01_roles_users_grants.sql`](security/01_roles_users_grants.sql) (roles `TRUEKM_INSPECTOR_ROLE`, `TRUEKM_BUYER_ROLE`, `TRUEKM_COMPLIANCE_ROLE`, users `TKM_INSPECTOR`, `TKM_BUYER`), [`02_access_tests.sql`](security/02_access_tests.sql) (buyer blocked from DML, the package and the test clock; inspector allowed through the package), [`03_inspector_weekday_denial.sql`](security/03_inspector_weekday_denial.sql) (weekday and holiday denial of `TKM_INSPECTOR`, logged under that name) |
+| **SQL injection (Task 6, Q6)** | [`security/04_search_vehicles.sql`](security/04_search_vehicles.sql) (`SEARCH_VEHICLES`: binds + `DBMS_ASSERT` + whitelist), [`05_injection_tests.sql`](security/05_injection_tests.sql) (attacks return no extra rows or an error; the concatenated variant exists only inside an anonymous block, never stored). The Streamlit app uses binds only: [`innovation/db.py:97`](innovation/db.py) |
+| **Evidence** (PDB name, session user, SYSDATE on top of each) | [`phase6_trace_01_txn1`](screenshots/phase6_trace_01_txn1.txt), [`02_txn2`](screenshots/phase6_trace_02_txn2.txt), [`03_literals_vs_binds`](screenshots/phase6_trace_03_literals_vs_binds.txt), [`phase6_security_01_setup`](screenshots/phase6_security_01_setup.txt), [`02_access_tests`](screenshots/phase6_security_02_access_tests.txt), [`03_inspector_weekday_denial`](screenshots/phase6_security_03_inspector_weekday_denial.txt), [`phase6_injection_01_tests`](screenshots/phase6_injection_01_tests.txt) |
+
+**Notes.** (1) The two demo accounts' passwords are supplied at run time by environment variables ([`security/run_security.sh`](security/run_security.sh): `TKM_PWD`, `TKM_INSPECTOR_PWD`, `TKM_BUYER_PWD`, sent on stdin) and are not stored anywhere in the repository. (2) The test clock is a session variable granted to nobody, so `TKM_INSPECTOR` cannot use it; the weekday denial of that account was shown by SYS freezing the PDB's `SYSDATE` with the `FIXED_DATE` parameter for a few seconds and resetting it to `NONE` (the two audit rows made then carry the frozen dates 14 and 26 Dec 2026). The restriction package was not changed in part 2. (3) Data after every run: INSPECTION 4,815, ODOMETER_ALERT 11.
 
 ## Later sections
 

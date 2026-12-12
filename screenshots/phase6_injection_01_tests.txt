@@ -1,0 +1,80 @@
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SESSION_USER                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SYSDATE_NOW                                                                                                                                                                                             
+--------------------------------                                                                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB                                                                                                                                                                            
+PATRICK_ADMIN                                                                                                                                                                                           
+2026-12-12 07:54:18 SAT                                                                                                                                                                                 
+                                                                                                                                                                                                        
+
+
+INSPECTION_ROWS ALERT_ROWS   VEHICLES                                                                                                                                                                   
+--------------- ---------- ----------                                                                                                                                                                   
+           4815         11       2162                                                                                                                                                                   
+
+==== 1. The stored object: it binds the value and asserts the identifier (read its source)
+
+LINE TEXT                                                                                                                                                                                               
+---- --------------------------------------------------------------------------------------------------------------                                                                                     
+  15   -- identifier: validated by DBMS_ASSERT (raises ORA-44003 for anything that is not one plain SQL name) AND m                                                                                     
+     atched against a whitelist                                                                                                                                                                         
+                                                                                                                                                                                                        
+  16   v_col := DBMS_ASSERT.SIMPLE_SQL_NAME(UPPER(TRIM(p_sort_by)));                                                                                                                                    
+  24         || 'WHERE UPPER(mk.make_name) LIKE :pat ESCAPE ''\'' '                                                                                                                                     
+  26   OPEN v_cur FOR v_sql USING v_pat, LEAST(GREATEST(NVL(p_max_rows, 50), 1), 500);                                                                                                                  
+
+==== 2. Every stored object that runs dynamic SQL: search_vehicles (binds + DBMS_ASSERT) and the STATIC OPEN FOR in truekm_pkg (PL/SQL variables are bound automatically)
+
+NAME                   TYPE           LINE TEXT                                                                                                                                                         
+---------------------- -------------- ---- ----------------------------------------------------------------------------------------------------                                                         
+SEARCH_VEHICLES        FUNCTION         26 OPEN v_cur FOR v_sql USING v_pat, LEAST(GREATEST(NVL(p_max_rows, 50), 1), 500);                                                                              
+TRUEKM_PKG             PACKAGE BODY    372 OPEN p_report FOR                                                                                                                                            
+
+==== 3. SAFE function search_vehicles (bind + DBMS_ASSERT)                                                                                                                                              
+first row: 7149 / FORD / ALLIED                                                                                                                                                                         
+normal: FORD                          -> 303 row(s)                                                                                                                                                     
+first row: 7149 / FORD / ALLIED                                                                                                                                                                         
+normal: lower case ford               -> 303 row(s)                                                                                                                                                     
+attack 1: ' OR '1'='1                 -> 0 row(s)                                                                                                                                                       
+attack 2: UNION app_user              -> 0 row(s)                                                                                                                                                       
+attack 1b: ' OR '1'='1' --            -> 0 row(s)                                                                                                                                                       
+attack 2b: UNION all_users            -> 0 row(s)                                                                                                                                                       
+attack 3: wildcard %                  -> 0 row(s)                                                                                                                                                       
+attack 4: sort=model_name; DROP       -> ERROR ORA-44003: invalid SQL name                                                                                                                              
+attack 4b: sort subquery              -> ERROR ORA-44003: invalid SQL name                                                                                                                              
+attack 4c: sort=password              -> ERROR ORA-20011: search_vehicles: sort column must be one of VEHICLE_ID, MAKE_NAME, MODEL_NAME, FIRST_USE_DATE                                                 
+attack 5: 61 characters               -> ERROR ORA-20010: search_vehicles: make must be 1 to 60 characters                                                                                              
+first row: 6687 / FORD / ESCORT                                                                                                                                                                         
+valid sort column FIRST_USE_DATE      -> 303 row(s)                                                                                                                                                     
+
+PL/SQL procedure successfully completed.
+
+==== 4. WHAT A CONCATENATED QUERY WOULD HAVE RETURNED (anonymous block, text only, NOT a stored object)
+sample row: 7578 | FORD | TRANSIT                                                                                                                                                                       
+sample row: 7586 | FORD | TRANSIT CONNECT                                                                                                                                                               
+normal: FORD (concatenated)           -> 303 row(s)                                                                                                                                                     
+attack 1 concatenated (no comment)    -> 0 row(s)                                                                                                                                                       
+sample row: 7565 | NISSAN | QASHQAI                                                                                                                                                                     
+sample row: 7566 | PEUGEOT | 2008                                                                                                                                                                       
+attack 1b concatenated (with --)      -> 2162 row(s)                                                                                                                                                    
+sample row: 18 | demo_inspector | INSPECTOR                                                                                                                                                             
+sample row: 19 | demo_compliance | COMPLIANCE_OFFICER                                                                                                                                                   
+attack 2 concatenated (UNION)         -> 3 row(s)                                                                                                                                                       
+
+PL/SQL procedure successfully completed.
+
+==== 5. Row counts of the whole vehicle table for comparison (the tautology with a trailing comment returned all of them when concatenated)
+
+  VEHICLES  APP_USERS                                                                                                                                                                                   
+---------- ----------                                                                                                                                                                                   
+      2162          3                                                                                                                                                                                   
+
+==== 6. Data unchanged (must be 4815 / 11)
+
+INSPECTION_ROWS ALERT_ROWS   VEHICLES                                                                                                                                                                   
+--------------- ---------- ----------                                                                                                                                                                   
+           4815         11       2162                                                                                                                                                                   
+
