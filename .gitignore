@@ -2,3 +2,6 @@
 Phase*.pdf
 .DS_Store
 ~$*
+
+# Phase VII app venv
+innovation/.venv/
