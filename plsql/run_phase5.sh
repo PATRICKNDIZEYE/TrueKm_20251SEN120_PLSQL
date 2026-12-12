@@ -21,6 +21,7 @@ run() {
     echo "COLUMN pdb_name FORMAT A30"
     echo "COLUMN db_user FORMAT A15"
     echo "SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb_name, USER AS db_user, TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS run_date FROM dual;"
+    echo "@tests/phase6_00_clock_for_phase5.sql"   # Phase VI rule: tests run on a simulated Saturday (no-op before Phase VI)
     echo "@$2"
     echo "SPOOL OFF"
     echo "EXIT"; } | $D exec -i -w /tmp/tkm_p5 $CTR sqlplus -s /nolog > /tmp/phase5_run_$1.console 2>&1 || { cat /tmp/phase5_run_$1.console; exit 1; }
