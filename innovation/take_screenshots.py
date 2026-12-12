@@ -47,12 +47,12 @@ with sync_playwright() as pw:
         p.goto(f"{BASE}/inspector"); settle(p); shot(p, "page2_inspector")
     if want("page2b_inspector_flagged"):
         p.goto(f"{BASE}/inspector"); settle(p)
-        p.get_by_text("Demo options").click(); time.sleep(0.5)
+        p.get_by_text("Presentation options").click(); time.sleep(0.5)
         p.get_by_text("Rehearsal: roll back").click(); time.sleep(0.3)
         p.get_by_role("button", name="Record inspection").click(); settle(p, 7); shot(p, "page2b_inspector_flagged")
     if want("page2c_inspector_denied"):
         p.goto(f"{BASE}/inspector"); settle(p)
-        p.get_by_text("Demo options").click(); time.sleep(0.5)
+        p.get_by_text("Presentation options").click(); time.sleep(0.5)
         p.get_by_text("Rehearsal: roll back").click(); time.sleep(0.3)
         p.get_by_text("Simulate a weekday").click(); time.sleep(0.3)
         p.get_by_role("button", name="Record inspection").click(); settle(p, 3); shot(p, "page2c_inspector_denied")
@@ -60,9 +60,11 @@ with sync_playwright() as pw:
         p.goto(f"{BASE}/compliance"); settle(p); shot(p, "page3_compliance")
     if want("page3b_compliance_decision"):
         p.goto(f"{BASE}/compliance"); settle(p)
-        p.get_by_text("Rehearsal: roll back each decision").click(); time.sleep(0.8)
-        p.get_by_role("button", name="Confirm fraud").first.click(); settle(p, 3)
-        p.get_by_role("button", name="Close as typo").first.click(); settle(p, 7); shot(p, "page3b_compliance_decision")
+        p.get_by_text("Presentation options").click(); time.sleep(0.5)
+        p.get_by_text("Rehearsal: roll back each decision").click(); settle(p, 1)
+        p.locator('.st-key-cmp_sel [data-baseweb="select"]').click(); time.sleep(0.6)
+        p.get_by_role("option", name="Alert #79").click(); settle(p, 1.5)
+        p.get_by_role("button", name="Confirm fraud").first.click(); settle(p, 5); shot(p, "page3b_compliance_decision")
     if want("page4_audit_log"):
         p.goto(f"{BASE}/audit"); settle(p, 4); shot(p, "page4_audit_log")
     if want("page5_about"):
