@@ -2,6 +2,8 @@
 
 These are the rules behind the lean redesign of `C_20251SEN120_Patrick_TrueKm_presentation.pptx` (built by `make_presentation.py`). Each rule links to the page it comes from. Only pages that were actually read are linked.
 
+> The final submitted deck is the student's own edited version (`C_20251SEN120_Patrick_TrueKm_presentation.pptx`). `make_presentation.py` now writes only `generated/TrueKm_generated_deck.pptx`.
+
 ## Rules
 
 1. **Pass the glance test: about 3 seconds per slide.** Duarte says: "Every slide should pass the glance test: if your audience can't get the point in about three seconds, the slide is doing too much." The same post says to keep the script in the speaker notes rather than going through content "bullet by exhausting bullet", and to give the audience "the three that matter" [duarte.com](https://www.duarte.com/blog/top-5-presentation-mistakes-everyone-makes/).

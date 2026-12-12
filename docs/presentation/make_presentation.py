@@ -28,7 +28,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-OUT = os.path.join(HERE, "C_20251SEN120_Patrick_TrueKm_presentation.pptx")
+OUT = os.path.join(HERE, "generated", "TrueKm_generated_deck.pptx")  # never the student's final deck
 P = lambda rel: os.path.join(ROOT, rel)
 IMG_ERD = P("docs/design/erd.png")
 IMG_BP = P("docs/business_process/business_process_diagram.png")
@@ -472,5 +472,6 @@ for i, sl in enumerate(prs.slides, 1):
     if not 60 <= nw <= 120:
         problems.append(f"slide {i}: {nw} notes words")
 assert not problems, problems
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 prs.save(OUT)
 print("saved", OUT)
