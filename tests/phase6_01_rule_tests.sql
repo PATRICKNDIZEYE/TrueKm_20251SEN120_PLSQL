@@ -59,25 +59,25 @@ BEGIN
   clock(DATE '2026-12-18'); head('T1b WEEKDAY (Friday, last weekday before the weekend)');
   attempt('INSERT inspection', c_ins);
 
-  clock(DATE '2026-10-17'); head('T2 WEEKEND (Saturday, no holiday in November)');
+  clock(DATE '2026-10-17'); head('T2 WEEKEND (Saturday, not a holiday)');
   attempt('INSERT inspection', c_ins);  attempt('UPDATE inspection', c_upd);  attempt('UPDATE odometer_alert', c_alr_upd);
   clock(DATE '2026-10-18'); head('T2b WEEKEND (Sunday)');
   attempt('INSERT inspection', c_ins);
 
-  clock(DATE '2026-12-19'); head('T3a HOLIDAY: Saturday 19 Dec, Jan-2027 (upcoming month) holds holidays (year boundary)');
+  clock(DATE '2026-12-19'); head('T3a WEEKEND: Saturday 19 Dec is NOT a holiday, so allowed even though Jan-2027 has holidays (year boundary)');
   attempt('INSERT inspection', c_ins);  attempt('UPDATE vehicle', c_veh_upd);
   clock(DATE '2026-12-26'); head('T3b HOLIDAY: Saturday 26 Dec = Boxing Day itself (seeded)');
   attempt('INSERT inspection', c_ins);
   clock(DATE '2027-01-02'); head('T3c HOLIDAY: Saturday 2 Jan 2027 = seeded holiday itself');
   attempt('INSERT inspection', c_ins);
 
-  clock(DATE '2027-03-06'); head('T4 Saturday 6 Mar 2027, no holiday seeded for March/April: allowed');
+  clock(DATE '2027-03-06'); head('T4 Saturday 6 Mar 2027, not a holiday: allowed');
   attempt('INSERT inspection', c_ins);
 
   -- TEST-ONLY holiday on a Saturday (rolled back, never in the seed): proves the rule reads the HOLIDAYS table
   clock(DATE '2026-10-17'); head('T5 before test-only holiday');
   INSERT INTO holidays (holiday_date, holiday_name, source) VALUES (DATE '2026-11-14', 'TEST ONLY holiday (rolled back)', 'test script');
-  head('T5 with test-only holiday on Sat 14 Nov 2026 inside the upcoming month');
+  head('T5 with test-only holiday on Sat 14 Nov 2026 (the date itself)');
   attempt('INSERT inspection', c_ins);    -- attempt() rolls back, which also removes the test holiday
   head('T5 after rollback of the test holiday');
   attempt('INSERT inspection', c_ins);

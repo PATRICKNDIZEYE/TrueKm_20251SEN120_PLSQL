@@ -1,0 +1,94 @@
+
+PDB                              SESSION_USER_NAME  SCHEMA_NAME        RUN_DATE                                                                                                                         
+-------------------------------- ------------------ ------------------ ------------------------------                                                                                                   
+C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:41:37                                                                                                          
+
+1 row selected.
+
+==== Weekday: reset is refused (clock Monday 2026-12-14)
+
+PL/SQL procedure successfully completed.
+
+==== Rule check: effective date and restriction reason (NULL = allowed)
+
+EFFECTIVE_DATE                                                                                                                                                                                          
+-----------------------                                                                                                                                                                                 
+REASON                                                                                                                                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+MON 2026-12-14                                                                                                                                                                                          
+WEEKDAY                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+
+1 row selected.
+
+==== Counts before
+
+INSPECTION_ROWS ALERT_ROWS FAILURE_ITEM_ROWS                                                                                                                                                            
+--------------- ---------- -----------------                                                                                                                                                            
+           4815         11              6939                                                                                                                                                            
+
+1 row selected.
+
+NOT RESET: ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                                             
+If this is a weekday/holiday: run on a weekend, or EXEC truekm_security_pkg.set_test_clock(DATE '2026-12-19') first.                                                                                    
+
+PL/SQL procedure successfully completed.
+
+==== Counts after (expected INSPECTION 4815, ODOMETER_ALERT 11)
+
+INSPECTION_ROWS ALERT_ROWS FAILURE_ITEM_ROWS                                                                                                                                                            
+--------------- ---------- -----------------                                                                                                                                                            
+           4815         11              6939                                                                                                                                                            
+
+1 row selected.
+
+==== Weekend: create one demo inspection (clock Saturday 2026-12-19), then reset
+
+PL/SQL procedure successfully completed.
+
+demo inspection created: id 19574 FLAGGED                                                                                                                                                               
+
+PL/SQL procedure successfully completed.
+
+
+INSPECTION_ROWS_WITH_DEMO_ROW                                                                                                                                                                           
+-----------------------------                                                                                                                                                                           
+                         4816                                                                                                                                                                           
+
+1 row selected.
+
+==== Rule check: effective date and restriction reason (NULL = allowed)
+
+EFFECTIVE_DATE                                                                                                                                                                                          
+-----------------------                                                                                                                                                                                 
+REASON                                                                                                                                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SAT 2026-12-19                                                                                                                                                                                          
+NULL (allowed)                                                                                                                                                                                          
+                                                                                                                                                                                                        
+
+1 row selected.
+
+==== Counts before
+
+INSPECTION_ROWS ALERT_ROWS FAILURE_ITEM_ROWS                                                                                                                                                            
+--------------- ---------- -----------------                                                                                                                                                            
+           4816         12              6939                                                                                                                                                            
+
+1 row selected.
+
+Deleted 1 alert(s) and 1 inspection(s) above the baseline.                                                                                                                                              
+
+PL/SQL procedure successfully completed.
+
+==== Counts after (expected INSPECTION 4815, ODOMETER_ALERT 11)
+
+INSPECTION_ROWS ALERT_ROWS FAILURE_ITEM_ROWS                                                                                                                                                            
+--------------- ---------- -----------------                                                                                                                                                            
+           4815         11              6939                                                                                                                                                            
+
+1 row selected.
+
+
+PL/SQL procedure successfully completed.
+

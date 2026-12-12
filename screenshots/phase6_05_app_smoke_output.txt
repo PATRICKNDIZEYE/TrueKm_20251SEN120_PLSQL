@@ -1,0 +1,35 @@
+# Phase VI app smoke test against the real triggers | PDB c_20251sen120_patrick_tkm_db | app DB user PATRICK_ADMIN | run 2026-12-12 Sat 09:38:19
+## innovation/smoke_test_rule.py
+DB user: PATRICK_ADMIN | counts before (inspection, alert): [4815, 11]
+Real date: Sat 2026-12-12
+
+== RUN 1: test clock 2026-12-14 (Monday) ==
+APP SHOWS (st.error): Business rule (ORA-20101): TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
+PASS weekday denied with ORA-20101 WEEKDAY text  [ORA-20101]
+PASS message is clean (no stack trace / no ORA-06512)
+AUDIT_LOG latest INSPECTION row (id, user, operation, result, reason): [np.int64(304), 'PATRICK_ADMIN', 'INSERT', 'DENIED', 'WEEKDAY']
+PASS attempt audited as DENIED by the app's DB user
+
+== RUN 2: clock cleared, real date Sat 2026-12-12 ==
+PASS real-clock record_inspection succeeds (rolled back)  [id 19533 FLAGGED]
+AUDIT_LOG latest INSPECTION row: [np.int64(305), 'PATRICK_ADMIN', 'INSERT', 'ALLOWED', None]
+PASS data unchanged (rolled back)  [before [4815, 11] after [4815, 11]]
+RESULT: ALL PASSED
+
+## innovation/smoke_test.py (existing page-by-page smoke test, real clock)
+PASS KPI header  [{'inspections': 4815, 'vehicles': 2162, 'open_alerts': 11, 'confirmed_frauds': 0}]
+PASS resolve 543620007  [vehicle_id=7266 via dft_vehicle_id]
+PASS buyer: history has flagged/drop  [3 rows, risk 25 MEDIUM, last valid 12324]
+PASS buyer: history 123123 -> 12324
+PASS buyer: vehicle_info
+PASS unknown vehicle -> ORA-20001 message  [vehicle_history_report: vehicle -5 does not exist]
+PASS review: open alerts listed  [11 open]
+PASS users by role
+PASS lookups
+PASS record_inspection returns status  [id 19534 FLAGGED]
+PASS lower reading is FLAGGED with alert  [(193, 'OPEN', 12324, datetime.datetime(2023, 8, 19, 0, 0))]
+PASS invalid reading -> ORA-20xxx text  [ORA-20002: record_inspection: odometer reading -1 is not a whole number from 0 to 999999]
+PASS review_alert returns status  [CLOSED_TYPO]
+PASS audit log query  [10 rows]
+PASS data unchanged (rolled back)  [before [4815, 11] after [4815, 11]]
+RESULT: ALL PASSED

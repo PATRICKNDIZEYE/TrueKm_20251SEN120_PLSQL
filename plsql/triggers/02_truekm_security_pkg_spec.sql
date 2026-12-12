@@ -2,8 +2,9 @@
 -- Purpose: Package TRUEKM_SECURITY_PKG (spec): the weekday/holiday restriction rule, the TEST CLOCK and the audit logger.
 -- RULE (exact): on effective date d the reason is
 --   WEEKDAY  if d is Monday-Friday (NLS-independent: TRUNC(d) - TRUNC(d,'IW') < 5), else
---   HOLIDAY  if d itself is in HOLIDAYS, or if HOLIDAYS has any date in the UPCOMING MONTH = the month that starts at
---            ADD_MONTHS(TRUNC(d,'MM'),1) (so 12-Dec-2026 looks at Jan-2027; the year changes automatically), else NULL (allowed).
+--   HOLIDAY  if d itself is in HOLIDAYS, else NULL (allowed). Nothing else is denied: a weekend before a holiday is allowed.
+-- HOLIDAYS is seeded with the public holidays of the upcoming month(s). UPCOMING_MONTH_START(d) = ADD_MONTHS(TRUNC(d,'MM'),1)
+-- (12-Dec-2026 -> 01-Jan-2027; the year changes automatically) is used only by VW_UPCOMING_MONTH_HOLIDAYS (report Q1).
 -- Effective date = test-clock override if set (session level), else SYSDATE. The override procedures are NOT granted to anyone.
 -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db, after 01_holidays.sql and 00_alter_audit_log.sql.
 SET ECHO ON SQLBLANKLINES ON
