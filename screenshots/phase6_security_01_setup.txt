@@ -1,0 +1,103 @@
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SESSION_USER                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SYSDATE_NOW                                                                                                                                                                                             
+-------------------                                                                                                                                                                                     
+C_20251SEN120_PATRICK_TKM_DB                                                                                                                                                                            
+PATRICK_ADMIN                                                                                                                                                                                           
+2026-12-12 07:50:49                                                                                                                                                                                     
+                                                                                                                                                                                                        
+
+
+USERNAME                                                                                                                         ACCOUNT_STATUS                   AUTHENTI                              
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------- --------                              
+TKM_BUYER                                                                                                                        OPEN                             PASSWORD                              
+TKM_INSPECTOR                                                                                                                    OPEN                             PASSWORD                              
+
+
+PL/SQL procedure successfully completed.
+
+
+Role created.
+
+
+Role created.
+
+
+Role created.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+User altered.
+
+
+User altered.
+
+
+Revoke succeeded.
+
+==== Roles and who has them
+
+GRANTEE                    GRANTED_ROLE                                                                                                                                                                 
+-------------------------- --------------------------                                                                                                                                                   
+TKM_BUYER                  TRUEKM_BUYER_ROLE                                                                                                                                                            
+TKM_INSPECTOR              TRUEKM_INSPECTOR_ROLE                                                                                                                                                        
+
+==== Object privileges held by the three roles
+
+GRANTEE                    PRIVILEGE        OWNER          TABLE_NAME                                                                                                                                   
+-------------------------- ---------------- -------------- ----------------------                                                                                                                       
+TRUEKM_BUYER_ROLE          SELECT           PATRICK_ADMIN  VW_VEHICLE_HISTORY                                                                                                                           
+TRUEKM_COMPLIANCE_ROLE     SELECT           PATRICK_ADMIN  AUDIT_LOG                                                                                                                                    
+TRUEKM_COMPLIANCE_ROLE     EXECUTE          PATRICK_ADMIN  TRUEKM_PKG                                                                                                                                   
+TRUEKM_COMPLIANCE_ROLE     SELECT           PATRICK_ADMIN  VW_ALERTS_SUMMARY                                                                                                                            
+TRUEKM_COMPLIANCE_ROLE     SELECT           PATRICK_ADMIN  VW_VEHICLE_HISTORY                                                                                                                           
+TRUEKM_INSPECTOR_ROLE      EXECUTE          PATRICK_ADMIN  TRUEKM_PKG                                                                                                                                   
+
+6 rows selected.
+
+
+GRANTEE                    PRIVILEGE                                                                                                                                                                    
+-------------------------- ----------------                                                                                                                                                             
+TRUEKM_BUYER_ROLE          CREATE SESSION                                                                                                                                                               
+TRUEKM_COMPLIANCE_ROLE     CREATE SESSION                                                                                                                                                               
+TRUEKM_INSPECTOR_ROLE      CREATE SESSION                                                                                                                                                               
+
+==== EXECUTE on the test clock package (truekm_security_pkg): must list nobody except the owner
+
+no rows selected
+

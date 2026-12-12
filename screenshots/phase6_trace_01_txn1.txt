@@ -1,0 +1,38 @@
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SESSION_USER                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SYSDATE_NOW                                                                                                                                                                                             
+-------------------                                                                                                                                                                                     
+C_20251SEN120_PATRICK_TKM_DB                                                                                                                                                                            
+PATRICK_ADMIN                                                                                                                                                                                           
+2026-12-12 07:45:59                                                                                                                                                                                     
+                                                                                                                                                                                                        
+
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+Part A: vehicle_history_report called for 20 vehicles, 96 report rows fetched                                                                                                                           
+Part B: vw_vehicle_history with a bind variable for 20 vehicles, 96 rows fetched                                                                                                                        
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+==== Trace file of this session
+
+TRACE_FILE                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/opt/oracle/diag/rdbms/xe/XE/trace/XE_ora_5484_TKM_TXN1.trc                                                                                                                                             
+
+==== Data check (read only transaction)
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+

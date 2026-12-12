@@ -1,0 +1,1588 @@
+
+TKPROF: Release 21.0.0.0.0 - Development on Sat Dec 12 07:46:38 2026
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: XE_ora_5512_TKM_PARSE.trc
+Sort options: prsela  exeela  fchela  
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+DECLARE
+  TYPE t_ids IS TABLE OF vehicle.vehicle_id%TYPE;  v_ids t_ids;  v_n NUMBER;  v_tot NUMBER := 0;
+BEGIN
+  SELECT vehicle_id BULK COLLECT INTO v_ids FROM (SELECT vehicle_id FROM vehicle ORDER BY vehicle_id) WHERE ROWNUM <= 50;
+  FOR k IN 1 .. v_ids.COUNT LOOP   -- 50 different literals, 50 different SQL texts (anonymous block, not a stored object)
+    EXECUTE IMMEDIATE 'SELECT /* LITERAL_TKM */ COUNT(*) FROM inspection WHERE vehicle_id = ' || v_ids(k) INTO v_n;
+    v_tot := v_tot + v_n;
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Literal version: 50 queries, ' || v_tot || ' rows counted');
+  v_tot := 0;
+  FOR k IN 1 .. v_ids.COUNT LOOP   -- one SQL text, 50 executions
+    EXECUTE IMMEDIATE 'SELECT /* BIND_TKM */ COUNT(*) FROM inspection WHERE vehicle_id = :v' INTO v_n USING v_ids(k);
+    v_tot := v_tot + v_n;
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Bind version:    50 queries, ' || v_tot || ' rows counted');
+END;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.06       0.06          0          0          0           0
+Execute      1      0.21       0.20          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.27       0.27          0          0          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110  
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  PGA memory operation                            2        0.00          0.00
+  SQL*Net message to client                       1        0.00          0.00
+  SQL*Net message from client                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 48ft8c2q43xcw Plan Hash: 2905699617
+
+SELECT /* BIND_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = :v
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute     50      0.04       0.04          0          0          0           0
+Fetch       50      0.00       0.00          0        100          0          50
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      101      0.05       0.05          0        100          0          50
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=533 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=256 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 16a1j1vq7puyb Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6496
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.04       0.04          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.04       0.04          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=563 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=402 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 04jm2rqwwdz2u Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6515
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=380 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=244 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: cafpqaj0hanb0 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6533
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=705 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=313 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  PGA memory operation                            1        0.00          0.00
+********************************************************************************
+
+SQL ID: 9xxupn6xrh9ja Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6517
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=598 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=457 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: bb5ntndtppj5q Plan Hash: 3430950429
+
+SELECT VEHICLE_ID 
+FROM
+ (SELECT VEHICLE_ID FROM VEHICLE ORDER BY VEHICLE_ID) WHERE ROWNUM <= 50
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          4          0          50
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          4          0          50
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+        50         50         50  COUNT STOPKEY (cr=4 pr=0 pw=0 time=1782 us starts=1)
+        50         50         50   VIEW  (cr=4 pr=0 pw=0 time=1312 us starts=1 cost=2 size=650 card=50)
+        50         50         50    INDEX FULL SCAN PK_VEHICLE (cr=4 pr=0 pw=0 time=987 us starts=1 cost=2 size=8648 card=2162)(object id 75989)
+
+********************************************************************************
+
+SQL ID: 75bbzx4d047rk Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6502
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=462 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=324 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 2ywpkq75mudu9 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6523
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=624 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=451 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 4704bm33a103v Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6511
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=541 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=255 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 7gwt5n6zww57p Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6489
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=390 us starts=1)
+         4          4          4   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=261 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: cjmupfpx40rm3 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6494
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=405 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=268 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 450uzcq4z2umc Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6507
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=386 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=247 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 6p9fpd0p77bmg Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6512
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=429 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=279 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 4v9why7rcugsh Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6506
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=600 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=452 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: dx4gg94hky8zq Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6509
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=397 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=252 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 7ng0kpa2f2jjm Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6521
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=544 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=405 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 5kkv03mcthdkj Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6490
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=344 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=226 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: fg454jppvvm21 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6525
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=380 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=237 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 5c9msf5a5g6pn Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6510
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=591 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=278 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: ax2zz6mmbtmdu Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6513
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=597 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=436 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 4abtj8tyttygn Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6491
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=368 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=240 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 7qp3r5vjxw1b5 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6498
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=497 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=368 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 2rfgchhc55jzh Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6518
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.02          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=385 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=260 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 1jtvgm36mh598 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6504
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=378 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=221 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 42x2m7nv8vhy5 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6527
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=404 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=264 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 0rr3j5mfsgu45 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6499
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=396 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=261 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: as8fyr533pzdn Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6497
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.02          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=415 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=270 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: dhz641hm0zkfz Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6516
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=695 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=255 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 45zwbpru0j06g Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6500
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=355 us starts=1)
+         5          5          5   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=242 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 89b0um4x0t3fh Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6503
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=406 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=279 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: ay4k453r16jga Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6519
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=383 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=253 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 8n1uau7hxrq6c Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6493
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.02       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=352 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=224 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 1jj5qvr9bf3w0 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6487
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=1044 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=781 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: ash2kkzhjsrn9 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6535
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=566 us starts=1)
+         4          4          4   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=431 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: d2s2495pcnth2 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6529
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=386 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=252 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: a80z119d9p73n Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6524
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=397 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=257 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 29r4c92xfnqgg Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6531
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=524 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=371 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 3xdp277awhsxg Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6520
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=400 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=256 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 6y4nbbh5uw5t3 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6528
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=516 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=238 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 2q1dc7nwb0cvy Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6536
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=416 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=245 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: dbm6cttacnuw5 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6495
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=525 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=262 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 5rpafjxq7j44y Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6492
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=408 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=250 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: gsttnfw8wy3ba Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6488
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=533 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=317 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 93xm2m5uufaq4 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6534
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=639 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=255 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 3ycqqm5yqtpwm Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6530
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=427 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=276 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: d45nwqj6086md Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6522
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=702 us starts=1)
+         1          1          1   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=554 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 96y41t0m1f75b Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6508
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=383 us starts=1)
+         3          3          3   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=249 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 6umj3msrp3rd0 Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6526
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=384 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=250 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 4dpf3vywt647u Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6514
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=494 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=242 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: gkadrgmh3t19r Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6505
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=405 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=250 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 4cqhy7q1kbmrn Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6532
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=472 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=328 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: 11h4867bzy0qw Plan Hash: 2905699617
+
+SELECT /* LITERAL_TKM */ COUNT(*) 
+FROM
+ inspection WHERE vehicle_id = 6501
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0          2          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 110     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=524 us starts=1)
+         2          2          2   INDEX RANGE SCAN IDX_INSPECTION_VEHICLE_ID_TEST_DATE (cr=2 pr=0 pw=0 time=246 us starts=1 cost=2 size=8 card=2)(object id 76131)
+
+********************************************************************************
+
+SQL ID: akjkyx37y0xpm Plan Hash: 0
+
+BEGIN DBMS_SESSION.SESSION_TRACE_ENABLE(waits => TRUE, binds => TRUE); END;
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        0      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        1      0.00       0.00          0          0          0           1
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 110  
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  SQL*Net message to client                       1        0.00          0.00
+  SQL*Net message from client                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 9babjv8yq8ru3 Plan Hash: 0
+
+BEGIN DBMS_OUTPUT.GET_LINES(:LINES, :NUMLINES); END;
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          0           2
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        4      0.00       0.00          0          0          0           2
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 110  
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  SQL*Net message to client                       2        0.00          0.00
+  SQL*Net message from client                     2        0.00          0.00
+********************************************************************************
+
+SQL ID: ggdxxuaamw212 Plan Hash: 0
+
+BEGIN DBMS_SESSION.SESSION_TRACE_DISABLE; END;
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           1
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 110  
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        4      0.06       0.06          0          0          0           0
+Execute      5      0.23       0.22          0          0          0           5
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        9      0.29       0.29          0          0          0           5
+
+Misses in library cache during parse: 1
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  SQL*Net message to client                       4        0.00          0.00
+  SQL*Net message from client                     4        0.00          0.01
+  PGA memory operation                            2        0.00          0.00
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse       52      1.02       1.03          0          0          0           0
+Execute    101      0.07       0.07          0          0          0           0
+Fetch      101      0.03       0.03          0        204          0         150
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      254      1.12       1.13          0        204          0         150
+
+Misses in library cache during parse: 52
+Misses in library cache during execute: 1
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  PGA memory operation                            1        0.00          0.00
+
+   57  user  SQL statements in session.
+    0  internal SQL statements in session.
+   57  SQL statements in session.
+********************************************************************************
+Trace file: XE_ora_5512_TKM_PARSE.trc
+Trace file compatibility: 12.2.0.0
+Sort options: prsela  exeela  fchela  
+       1  session in tracefile.
+      57  user  SQL statements in trace file.
+       0  internal SQL statements in trace file.
+      57  SQL statements in trace file.
+      56  unique SQL statements in trace file.
+    1134  lines in trace file.
+       1  elapsed seconds in trace file.
+
+

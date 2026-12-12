@@ -1,0 +1,196 @@
+
+PDB                            SESSION_USER     SYSDATE_NOW                                                                                                                                             
+------------------------------ ---------------- --------------------------------                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB   PATRICK_ADMIN    2026-12-12 07:52:22 SAT                                                                                                                                 
+
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+
+
+################ A. TKM_BUYER (role TRUEKM_BUYER_ROLE: SELECT on vw_vehicle_history only)
+
+PDB                            SESSION_USER     SYSDATE_NOW                                                                                                                                             
+------------------------------ ---------------- --------------------------------                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB   TKM_BUYER        2026-12-12 07:52:23 SAT                                                                                                                                 
+
+-- A1. The buyer CAN read the history view (allowed)
+
+ROWS_VISIBLE_THROUGH_VIEW                                                                                                                                                                               
+-------------------------                                                                                                                                                                               
+                     4815                                                                                                                                                                               
+
+
+INSPECTION_ID TEST_DATE          ODOMETER_READING PREVIOUS_READING STATUS                                                                                                                               
+------------- ------------------ ---------------- ---------------- ----------                                                                                                                           
+        15376 30-MAY-22                     37031                  VERIFIED                                                                                                                             
+        17732 25-MAY-23                     44472            37031 VERIFIED                                                                                                                             
+
+-- A2. INSERT / UPDATE / DELETE on patrick_admin.inspection: BLOCKED
+INSERT INTO patrick_admin.inspection (vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, odometer_reading, postcode_area, status) VALUES (      6487, 'NT', 'P', TRUNC(SYSDATE), 4, 5, 'AB', 'VERIFIED')
+                          *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+UPDATE patrick_admin.inspection SET odometer_reading = 1 WHERE vehicle_id =       6487
+                     *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+DELETE FROM patrick_admin.inspection WHERE vehicle_id =       6487
+                          *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+-- A3. DML through the read-only view: BLOCKED
+DELETE FROM patrick_admin.vw_vehicle_history WHERE vehicle_id =       6487
+                          *
+ERROR at line 1:
+ORA-01031: insufficient privileges 
+
+
+-- A4. Audit data and the other tables are invisible
+SELECT COUNT(*) FROM patrick_admin.audit_log
+                                   *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+SELECT COUNT(*) FROM patrick_admin.app_user
+                                   *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+-- A5. EXECUTE on the package: BLOCKED
+DECLARE v_id NUMBER; v_st VARCHAR2(20); BEGIN patrick_admin.truekm_pkg.record_inspection(      6487, 'NT', 'P', TRUNC(SYSDATE), 4, 1, 'AB', NULL, v_id, v_st); END;
+                                              *
+ERROR at line 1:
+ORA-06550: line 1, column 47:
+PLS-00201: identifier 'PATRICK_ADMIN.TRUEKM_PKG' must be declared
+ORA-06550: line 1, column 47:
+PL/SQL: Statement ignored 
+
+
+-- A6. The TEST CLOCK is not available to a buyer: BLOCKED
+BEGIN patrick_admin.truekm_security_pkg.set_test_clock(DATE '2026-12-19'); END;
+      *
+ERROR at line 1:
+ORA-06550: line 1, column 7:
+PLS-00201: identifier 'PATRICK_ADMIN.TRUEKM_SECURITY_PKG' must be declared
+ORA-06550: line 1, column 7:
+PL/SQL: Statement ignored 
+
+
+
+Rollback complete.
+
+
+################ B. TKM_INSPECTOR (role TRUEKM_INSPECTOR_ROLE: EXECUTE on truekm_pkg only)
+
+PDB                            SESSION_USER     SYSDATE_NOW                                                                                                                                             
+------------------------------ ---------------- --------------------------------                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB   TKM_INSPECTOR    2026-12-12 07:52:23 SAT                                                                                                                                 
+
+-- B1. The inspector CAN record an inspection through the package (real date = Saturday, not a holiday: ALLOWED); rolled back after
+record_inspection as TKM_INSPECTOR -> inspection 19685 status FLAGGED (not committed)                                                                                                                   
+
+PL/SQL procedure successfully completed.
+
+
+Rollback complete.
+
+-- B2. Direct table access is BLOCKED (no table privileges at all)
+INSERT INTO patrick_admin.inspection (vehicle_id, test_type_code, test_outcome_code, test_date, test_class_id, odometer_reading, postcode_area, status) VALUES (      6487, 'NT', 'P', TRUNC(SYSDATE), 4, 5, 'AB', 'VERIFIED')
+                          *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+UPDATE patrick_admin.odometer_alert SET status = 'CLOSED_TYPO'
+                     *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+SELECT COUNT(*) FROM patrick_admin.inspection
+                                   *
+ERROR at line 1:
+ORA-00942: table or view does not exist 
+
+
+-- B3. The TEST CLOCK is not available to an inspector: BLOCKED
+BEGIN patrick_admin.truekm_security_pkg.set_test_clock(DATE '2026-12-19'); END;
+      *
+ERROR at line 1:
+ORA-06550: line 1, column 7:
+PLS-00201: identifier 'PATRICK_ADMIN.TRUEKM_SECURITY_PKG' must be declared
+ORA-06550: line 1, column 7:
+PL/SQL: Statement ignored 
+
+
+
+Rollback complete.
+
+
+################ C. SYS in the PDB (what the reviewer sees)
+
+Session altered.
+
+
+PDB                            SESSION_USER     SYSDATE_NOW                                                                                                                                             
+------------------------------ ---------------- --------------------------------                                                                                                                        
+C_20251SEN120_PATRICK_TKM_DB   SYS              2026-12-12 07:52:24 SAT                                                                                                                                 
+
+
+ROLE                                                                                                                                                                                                    
+--------------------------                                                                                                                                                                              
+TRUEKM_BUYER_ROLE                                                                                                                                                                                       
+TRUEKM_COMPLIANCE_ROLE                                                                                                                                                                                  
+TRUEKM_INSPECTOR_ROLE                                                                                                                                                                                   
+
+
+USERNAME         ACCOUNT_STATUS                                                                                                                                                                         
+---------------- --------------------------------                                                                                                                                                       
+TKM_BUYER        OPEN                                                                                                                                                                                   
+TKM_INSPECTOR    OPEN                                                                                                                                                                                   
+
+-- Effective object privileges of TKM_BUYER and TKM_INSPECTOR (direct + through roles) on patrick_admin objects
+
+ACCOUNT                                                                                                                                                                                                 
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+VIA                                                                                                                              PRIVILEGE        TABLE_NAME                                            
+-------------------------------------------------------------------------------------------------------------------------------- ---------------- ----------------------                                
+TKM_BUYER                                                                                                                                                                                               
+TRUEKM_BUYER_ROLE                                                                                                                SELECT           VW_VEHICLE_HISTORY                                    
+                                                                                                                                                                                                        
+TKM_INSPECTOR                                                                                                                                                                                           
+TRUEKM_INSPECTOR_ROLE                                                                                                            EXECUTE          TRUEKM_PKG                                            
+                                                                                                                                                                                                        
+
+-- Direct answer: does the buyer have INSERT on INSPECTION or EXECUTE on TRUEKM_PKG? (0 = no)
+
+BUYER_INSERT_ON_INSPECTION BUYER_EXECUTE_ON_TRUEKM_PKG                                                                                                                                                  
+-------------------------- ---------------------------                                                                                                                                                  
+                         0                           0                                                                                                                                                  
+
+-- Audit rows written for the inspector session (B1), user name = TKM_INSPECTOR
+
+  AUDIT_ID AT                  DB_USER        TABLE_NAME             OPERATION  RESULT     REASON   DETAIL                                                                                              
+---------- ------------------- -------------- ---------------------- ---------- ---------- -------- ------------------------------------------------------------                                        
+       781 2026-12-12 07:51:18 TKM_INSPECTOR  ODOMETER_ALERT         INSERT     ALLOWED             statement on odometer_alert                                                                         
+       799 2026-12-14 10:00:00 TKM_INSPECTOR  INSPECTION             INSERT     DENIED     WEEKDAY  WEEKDAY: statement on inspection                                                                    
+       800 2026-12-26 10:00:00 TKM_INSPECTOR  INSPECTION             INSERT     DENIED     HOLIDAY  HOLIDAY: statement on inspection                                                                    
+       807 2026-12-12 07:52:23 TKM_INSPECTOR  INSPECTION             INSERT     ALLOWED             1 row(s)                                                                                            
+       808 2026-12-12 07:52:23 TKM_INSPECTOR  ODOMETER_ALERT         INSERT     ALLOWED             statement on odometer_alert                                                                         
+
+-- Data after all tests (must be 4815 / 11)
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+

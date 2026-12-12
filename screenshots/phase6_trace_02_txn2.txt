@@ -1,0 +1,52 @@
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SESSION_USER                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SYSDATE_NOW                                                                                                                                                                                             
+-------------------                                                                                                                                                                                     
+C_20251SEN120_PATRICK_TKM_DB                                                                                                                                                                            
+PATRICK_ADMIN                                                                                                                                                                                           
+2026-12-12 07:46:18                                                                                                                                                                                     
+                                                                                                                                                                                                        
+
+
+RULE_TODAY                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ALLOWED (weekend, not a holiday)                                                                                                                                                                        
+
+==== Counts before
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+Transaction 2: 5 inspections recorded, 5 FLAGGED and reviewed (CONFIRMED_FRAUD), not committed                                                                                                          
+Inside the transaction (before ROLLBACK): INSPECTION=4820 ODOMETER_ALERT=16                                                                                                                             
+
+PL/SQL procedure successfully completed.
+
+
+Rollback complete.
+
+
+PL/SQL procedure successfully completed.
+
+==== Trace file of this session
+
+TRACE_FILE                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/opt/oracle/diag/rdbms/xe/XE/trace/XE_ora_5521_TKM_TXN2.trc                                                                                                                                             
+
+==== Counts after the ROLLBACK (must be 4815 / 11)
+
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                              
+--------------- ----------                                                                                                                                                                              
+           4815         11                                                                                                                                                                              
+
