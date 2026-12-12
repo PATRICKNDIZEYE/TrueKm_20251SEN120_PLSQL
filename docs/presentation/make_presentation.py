@@ -421,27 +421,28 @@ s = new_slide("Innovation (live demo)", 8)
 browser(s, os.path.join(SHOTS, "page1_buyer.png"), 0.45, 1.25, 6.6, 5.7)
 text(s, 7.35, 1.25, 5.5, 0.5, [[("Streamlit", {"color": TEAL}), (" + python-oracledb → truekm_pkg", {})]], size=18, color=NAVY, bold=True,
      anchor=MSO_ANCHOR.MIDDLE)
-demo = [("Connect: show the PDB name", NAVY),
-        ("Buyer: vehicle ID → history + risk level", TEAL),
-        ("Inspector: lower reading → FLAGGED + alert", AMBER),
-        ("Weekday clock: change DENIED → audit page", RED),
-        ("Compliance officer reviews the alert", NAVY)]
+demo = [("Check 543620007: ROLLBACK SUSPECTED, risk 25", RED),
+        ("Record a lower reading: FLAGGED", AMBER),
+        ("Review the alert", NAVY),
+        ("Simulate a weekday: Blocked by TrueKm rule (ORA-20101)", RED),
+        ("Show the Audit log", TEAL)]
 for i, (t, col) in enumerate(demo):
-    yy = 1.88 + i * 0.6
+    yy = 1.88 + i * 0.58
     box(s, 7.4, yy + 0.06, 0.42, 0.42, col, MSO_SHAPE.OVAL)
     text(s, 7.4, yy + 0.06, 0.42, 0.42, [str(i + 1)], size=15, color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, 7.95, yy, 4.9, 0.54, [t], size=16, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
-thumbs = [("page2_inspector.png", "Inspector"), ("page3_compliance.png", "Compliance"), ("page4_audit_log.png", "Audit log")]
-for i, (f, cap) in enumerate(thumbs):
-    xx = 7.35 + i * 1.85
-    browser(s, os.path.join(SHOTS, f), xx, 4.95, 1.75, 1.6)
-    text(s, xx, 6.58, 1.75, 0.35, [cap], size=13, color=SLATE, bold=True, align=PP_ALIGN.CENTER)
+    text(s, 7.95, yy, 4.9, 0.54, [t], size=15, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+browser(s, os.path.join(SHOTS, "page2c_inspector_denied.png"), 7.35, 4.85, 3.4, 1.75)
+text(s, 7.35, 6.6, 3.4, 0.35, ["Denied change (ORA-20101)"], size=13, color=SLATE, bold=True, align=PP_ALIGN.CENTER)
+text(s, 10.85, 5.0, 2.0, 1.5, ["Demo options: Rehearsal rolls back; Simulate a weekday sets the clock to Mon 14 Dec"], size=11, color=SLATE)
 notes(s, "Now the live demo. I'll switch to the app; this slide is the map, and the screenshots are the backup if the network fails. "
          "The app is Streamlit with python-oracledb, connected to my PDB. It only shows data and sends input. The rules stay in PL/SQL. "
-         "One: the connection, with the PDB name. Two: as a buyer, I enter a vehicle ID and get the history, the mileage chart and the risk level. "
-         "Three: as an inspector, I record a lower reading. It comes back FLAGGED and an alert appears. "
-         "Four: with the test clock on a weekday, a change is denied, and the audit page shows it. "
-         "Five: the compliance officer reviews the alert and decides typo or fraud.")
+         "In the sidebar there are two Demo options. The Rehearsal toggle rolls back the result, so I can repeat the demo without changing data. "
+         "The Simulate-a-weekday toggle sets the test clock to Monday 14 December. "
+         "One: check vehicle 543620007. It shows ROLLBACK SUSPECTED, risk 25, with a drop of 110,799 miles. "
+         "Two: as an inspector, record a lower reading. It comes back FLAGGED. "
+         "Three: review the alert as the compliance officer. "
+         "Four: switch on Simulate a weekday and try a change again. It is blocked by the TrueKm rule, ORA-20101. "
+         "Five: show the Audit log, where the denied attempt is recorded.")
 
 # ============================================================ 9  Results and data pipeline
 s = new_slide("Results and data pipeline", 9)
