@@ -87,6 +87,14 @@ log = db.audit_log(10)
 cnt = db.audit_counts()
 check("audit log query", log is not None and cnt is not None, f"{len(log)} rows")
 
+# Insights page: the five Phase V window-function queries (read-only)
+for name, fn in [("LAG", db.insight_lag), ("RANK", db.insight_rank), ("SUM OVER", db.insight_running),
+                 ("NTILE", db.insight_ntile), ("LEAD", db.insight_lead)]:
+    df = fn()
+    check(f"insights: {name} returns rows", len(df) > 0, f"{len(df)} rows")
+check("insights: RANK top 10 makes", len(db.insight_rank()) == 10)
+check("insights: NTILE 4 quartiles", len(db.insight_ntile()) == 4)
+
 after = counts()
 check("data unchanged (rolled back)", before == after, f"before {before} after {after}")
 print("RESULT:", "ALL PASSED" if not fails else f"{len(fails)} FAILED: {fails}")

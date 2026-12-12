@@ -67,6 +67,8 @@ with sync_playwright() as pw:
         p.get_by_role("button", name="Confirm fraud").first.click(); settle(p, 5); shot(p, "page3b_compliance_decision")
     if want("page4_audit_log"):
         p.goto(f"{BASE}/audit"); settle(p, 4); shot(p, "page4_audit_log")
+    if want("page6_insights"):
+        p.goto(f"{BASE}/insights"); settle(p, 8); shot(p, "page6_insights")
     if want("page5_about"):
         p.goto(f"{BASE}/about"); settle(p, 3); shot(p, "page5_about")
     b.close()

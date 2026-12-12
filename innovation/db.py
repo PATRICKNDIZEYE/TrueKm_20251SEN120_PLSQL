@@ -206,6 +206,87 @@ def audit_counts():
                     ORDER BY result, operation""")
 
 
+# ---------------------------------------------------------------- Insights (read-only, Phase V window functions)
+# Same logic as plsql/analytics/01..05; constants so the app can show the snippet. Bind variables only.
+def insight_lag():
+    """LAG: every reading lower than the previous reading of the same vehicle (analytics 01)."""
+    return query("""SELECT * FROM (
+                      SELECT i.vehicle_id, mk.make_name, md.model_name, i.test_date, i.odometer_reading,
+                             LAG(i.odometer_reading) OVER (PARTITION BY i.vehicle_id ORDER BY i.test_date, i.inspection_id) AS previous_reading,
+                             i.odometer_reading - LAG(i.odometer_reading) OVER (PARTITION BY i.vehicle_id ORDER BY i.test_date, i.inspection_id) AS change_miles,
+                             a.status AS alert_status
+                      FROM   inspection i
+                      JOIN   vehicle v ON v.vehicle_id = i.vehicle_id
+                      JOIN   model md ON md.model_id = v.model_id
+                      JOIN   make mk ON mk.make_id = md.make_id
+                      LEFT JOIN odometer_alert a ON a.flagged_inspection_id = i.inspection_id
+                      WHERE  i.odometer_reading IS NOT NULL AND i.status <> :arch)
+                    WHERE change_miles < 0
+                    ORDER BY change_miles""", {"arch": "ARCHIVED"})
+
+
+def insight_rank(min_tests=50, top_n=10):
+    """RANK / DENSE_RANK: makes by flagged-reading rate, only makes with >= min_tests inspections (analytics 02)."""
+    return query("""SELECT make_name, inspections, flagged, failed,
+                           ROUND(1000 * flagged / inspections, 1) AS alerts_per_1000,
+                           ROUND(100 * failed / inspections, 1) AS failed_pct,
+                           RANK() OVER (ORDER BY flagged / inspections DESC) AS alert_rank,
+                           DENSE_RANK() OVER (ORDER BY failed / inspections DESC) AS failure_rank
+                    FROM  (SELECT mk.make_name, COUNT(*) AS inspections,
+                                  SUM(CASE WHEN i.status = :fl THEN 1 ELSE 0 END) AS flagged,
+                                  SUM(CASE WHEN i.test_outcome_code = :fo THEN 1 ELSE 0 END) AS failed
+                           FROM   inspection i
+                           JOIN   vehicle v ON v.vehicle_id = i.vehicle_id
+                           JOIN   model md ON md.model_id = v.model_id
+                           JOIN   make mk ON mk.make_id = md.make_id
+                           GROUP  BY mk.make_name
+                           HAVING COUNT(*) >= :min_n)
+                    ORDER  BY alert_rank, failure_rank, make_name
+                    FETCH FIRST :top_n ROWS ONLY""",
+                 {"fl": "FLAGGED", "fo": "F", "min_n": int(min_tests), "top_n": int(top_n)})
+
+
+def insight_running():
+    """SUM() OVER (ORDER BY month): cumulative inspections per month (analytics 03)."""
+    return query("""SELECT month_start, inspections, flagged,
+                           SUM(inspections) OVER (ORDER BY month_start) AS running_total
+                    FROM  (SELECT TRUNC(test_date, 'MM') AS month_start, COUNT(*) AS inspections,
+                                  SUM(CASE WHEN status = :fl THEN 1 ELSE 0 END) AS flagged
+                           FROM   inspection GROUP BY TRUNC(test_date, 'MM'))
+                    ORDER  BY month_start""", {"fl": "FLAGGED"})
+
+
+def insight_ntile():
+    """NTILE(4): quartiles of miles per year per vehicle (analytics 04)."""
+    return query("""WITH per_vehicle AS (
+                      SELECT vehicle_id,
+                             ROUND((MAX(odometer_reading) KEEP (DENSE_RANK LAST ORDER BY test_date, inspection_id)
+                                  - MAX(odometer_reading) KEEP (DENSE_RANK FIRST ORDER BY test_date, inspection_id))
+                                  / ((MAX(test_date) - MIN(test_date)) / 365.25)) AS miles_per_year
+                      FROM   inspection
+                      WHERE  odometer_reading IS NOT NULL AND status <> :arch
+                      GROUP  BY vehicle_id
+                      HAVING COUNT(*) >= 2 AND MAX(test_date) > MIN(test_date)),
+                    ranked AS (
+                      SELECT vehicle_id, miles_per_year, NTILE(4) OVER (ORDER BY miles_per_year) AS quartile
+                      FROM   per_vehicle)
+                    SELECT quartile, COUNT(*) AS vehicles, MIN(miles_per_year) AS min_miles_year,
+                           MEDIAN(miles_per_year) AS median_miles_year, MAX(miles_per_year) AS max_miles_year,
+                           SUM(CASE WHEN miles_per_year < 0 THEN 1 ELSE 0 END) AS negatives
+                    FROM   ranked GROUP BY quartile ORDER BY quartile""", {"arch": "ARCHIVED"})
+
+
+def insight_lead():
+    """LEAD: days from each test to the next test of the same vehicle (analytics 05)."""
+    return query("""SELECT vehicle_id, gap_days
+                    FROM  (SELECT vehicle_id,
+                                  LEAD(test_date) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id) - test_date AS gap_days,
+                                  LEAD(odometer_reading) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id) AS next_reading
+                           FROM   inspection WHERE odometer_reading IS NOT NULL AND status <> :arch)
+                    WHERE  gap_days > 0 AND next_reading IS NOT NULL
+                    ORDER  BY gap_days DESC, vehicle_id""", {"arch": "ARCHIVED"})
+
+
 # ---------------------------------------------------------------- write paths (PL/SQL only, commit on success)
 def _set_clock(cur, clock):
     """Session-level test clock of truekm_security_pkg (dies with the connection). None = real date."""

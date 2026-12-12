@@ -11,6 +11,7 @@ This app puts a branded web interface on top of it, for three roles plus an admi
 | Record inspection | Inspector | Two-column form (labels above, helper text below) calling `truekm_pkg.record_inspection`. Success: a quiet result panel "Recorded · Inspection #… / Status: Flagged (alert #…)" with the previous reading and the drop. Trigger denial: a panel with a red left border, **"Change blocked by policy"**, the ORA-201xx message and "Logged to audit trail as entry #…". |
 | Review alerts | Compliance officer | Table of open alerts (previous vs new reading, dates, drop). Selecting one shows a detail panel with the two readings, the drop and two buttons: secondary **Close as data-entry error** and primary/danger **Confirm fraud** (`truekm_pkg.review_alert`). Tabs list the closed and confirmed alerts. |
 | Audit log | Everyone | Dense, filterable table (timestamp, user, table, operation, result as coloured text, reason, detail, entry id), filters (result, table, user), totals, and one small bar chart of allowed vs denied by day. |
+| Insights | Admin, Compliance officer | Read-only page with the five Phase V window-function analyses (`plsql/analytics/01-05`), each with its business question, one chart, a one-sentence takeaway computed from the data and a "Window function used" expander: `LAG` (mileage drops), `RANK` (alert rate by make, minimum 50 tests), `SUM() OVER` (cumulative inspections by month), `NTILE` (annual-mileage quartiles) and `LEAD` (days to the next test). Bind variables only; results cached for 5 minutes. |
 | How it works | Everyone | The request path as a numbered list (MOT data → PDB → `truekm_pkg` → triggers / change policy → `AUDIT_LOG` → this app) and the pipeline diagram (`docs/pipeline/data_pipeline.png`). |
 
 On every page: a top bar with the small TrueKm icon, a breadcrumb (TrueKm / role / page) and, on the right, a discreet status line
@@ -81,6 +82,7 @@ Full-page, 1440 px wide, headless Chrome (`take_screenshots.py`, run against the
 | `screenshots/page3_compliance.png` | Open alerts table and the detail panel with Close as data-entry error / Confirm fraud |
 | `screenshots/page3b_compliance_decision.png` | Alert 79 (vehicle 543620007) confirmed as fraud in Rehearsal: decision recorded, rolled back |
 | `screenshots/page4_audit_log.png` | Audit log: filters, totals, allowed vs denied by day, dense entries table |
+| `screenshots/page6_insights.png` | Insights: five sections (LAG, RANK, running SUM, NTILE, LEAD), each with a chart, takeaway and collapsed "Window function used" |
 | `screenshots/page5_about.png` | How it works: numbered request path and the pipeline diagram |
 
 ![Buyer](screenshots/page1_buyer.png)

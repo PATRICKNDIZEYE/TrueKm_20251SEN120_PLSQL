@@ -839,16 +839,160 @@ def page_about():
                 f'</div></div>', unsafe_allow_html=True)
 
 
+# ================================================================ 6. insights
+@st.cache_data(ttl=300, show_spinner=False)
+def insight_data(name):
+    """Read-only window-function queries of db.py, cached for 5 minutes."""
+    return getattr(db, "insight_" + name)()
+
+
+def insight_head(text, question, first=False):
+    label(text, first=first)
+    st.markdown(f'<div style="font-size:14px;font-weight:600;color:{INK};margin:0 0 4px 0">{esc(question)}</div>',
+                unsafe_allow_html=True)
+
+
+def insight_foot(takeaway, function, snippet):
+    st.markdown(f'<div style="font-size:14px;color:{BODY};line-height:1.5;margin:4px 0 8px 0">{esc(takeaway)}</div>',
+                unsafe_allow_html=True)
+    with st.expander("Window function used"):
+        st.markdown(f'<div class="tk-help" style="margin:0 0 8px 0"><code>{esc(function)}</code></div>', unsafe_allow_html=True)
+        st.code(snippet, language="sql")
+
+
+def bar_layout(fig, height, horizontal=False):
+    plotly_layout(fig, height).update_layout(bargap=.45)
+    axis = fig.update_xaxes if horizontal else fig.update_yaxes
+    axis(tickformat=",")
+    if horizontal:   # horizontal bars: gridlines on the value axis, none on the category axis
+        fig.update_xaxes(showgrid=True, gridcolor=GRID, showline=False)
+        fig.update_yaxes(showgrid=False, showline=True, linecolor=BORDER, autorange="reversed")
+    return fig
+
+
+def page_insights():
+    page_title("Insights", "Five window-function analyses from Phase V, read-only and computed live from the database. "
+                           "Results are cached for five minutes.")
+    try:
+        lag, rank, run = insight_data("lag"), insight_data("rank"), insight_data("running")
+        ntile, lead = insight_data("ntile"), insight_data("lead")
+    except db.FriendlyDbError as e:
+        show_error(e)
+        return
+    if lag.empty or rank.empty or run.empty or ntile.empty or lead.empty:
+        empty_state("Not enough data for the insights", "One of the analyses returned no rows.")
+        return
+
+    # 1. LAG
+    insight_head("1 · Mileage drops", "Which vehicles show a reading lower than their previous reading, and how big is each drop?", first=True)
+    d = lag.assign(drop=-lag["change_miles"],
+                   name=lag["make_name"].str.title() + " " + lag["model_name"].str.title().str.slice(0, 18)
+                        + " (" + lag["vehicle_id"].astype(str) + ")")
+    fig = go.Figure(go.Bar(x=d["name"], y=d["drop"], marker_color=NAVY, customdata=d[["previous_reading", "odometer_reading"]],
+                           hovertemplate="%{x}<br>%{customdata[0]:,} to %{customdata[1]:,} " + UNIT + "<br>drop %{y:,} " + UNIT
+                                         + "<extra></extra>"))
+    bar_layout(fig, 300).update_xaxes(tickangle=-30, tickfont=dict(size=10, color=SLATE))
+    fig.update_yaxes(title=dict(text=f"Drop ({UNIT})", font=dict(size=11, color=SLATE)))
+    st.plotly_chart(fig, config=PLOT_CFG, key="ins_lag")
+    top = d.iloc[0]
+    big = int((d["drop"] >= 10000).sum())
+    insight_foot(f"{len(d)} readings are lower than the previous one; the largest is {top['make_name'].title()} "
+                 f"{top['model_name'].title()} (vehicle {int(top['vehicle_id'])}), down {int(top['drop']):,} {UNIT}. "
+                 f"{big} of the drops exceed 10,000 {UNIT}.",
+                 "LAG(odometer_reading) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id)",
+                 "SELECT vehicle_id, odometer_reading,\n"
+                 "       LAG(odometer_reading) OVER (PARTITION BY vehicle_id\n"
+                 "                                   ORDER BY test_date, inspection_id) AS previous_reading\n"
+                 "FROM   inspection;   -- keep rows where odometer_reading - previous_reading < 0")
+
+    # 2. RANK
+    insight_head("2 · Alert rate by make", "Which makes have the highest share of flagged readings? (makes with at least 50 tests)")
+    r = rank.assign(name=rank["make_name"].str.title())
+    fig = go.Figure(go.Bar(x=r["alerts_per_1000"], y=r["name"], orientation="h", marker_color=NAVY,
+                           customdata=r[["flagged", "inspections", "failed_pct"]],
+                           hovertemplate="%{y}<br>%{x} alerts per 1,000 tests<br>%{customdata[0]} alerts in %{customdata[1]:,} tests"
+                                         "<br>failure rate %{customdata[2]}%<extra></extra>"))
+    bar_layout(fig, 330, horizontal=True)
+    fig.update_xaxes(title=dict(text="Flagged readings per 1,000 tests", font=dict(size=11, color=SLATE)))
+    st.plotly_chart(fig, config=PLOT_CFG, key="ins_rank")
+    t = r.iloc[0]
+    ties = int((r["alert_rank"] == r["alert_rank"].max()).sum())
+    insight_foot(f"{t['name']} has the highest alert rate ({t['alerts_per_1000']:.1f} per 1,000 tests, {int(t['flagged'])} alert in "
+                 f"{int(t['inspections']):,} tests). Each make has only 0 to 3 alerts, so the order can change with one more.",
+                 "RANK() OVER (ORDER BY flagged / inspections DESC)",
+                 "SELECT make_name, flagged / inspections AS alert_rate,\n"
+                 "       RANK() OVER (ORDER BY flagged / inspections DESC) AS alert_rank\n"
+                 "FROM   make_totals\nWHERE  inspections >= 50;   -- minimum sample size")
+
+    # 3. running total
+    insight_head("3 · Growth of the inspection history", "How many inspections are recorded, and how fast does the history grow?")
+    m = run.assign(month=pd.to_datetime(run["month_start"]))
+    fig = go.Figure(go.Scatter(x=m["month"], y=m["running_total"], mode="lines", line=dict(color=NAVY, width=2),
+                               customdata=m["inspections"],
+                               hovertemplate="%{x|%b %Y}<br>total %{y:,}<br>%{customdata:,} in the month<extra></extra>"))
+    plotly_layout(fig, 280)
+    fig.update_yaxes(tickformat=",", rangemode="tozero")
+    fig.update_xaxes(tickformat="%b %Y")
+    st.plotly_chart(fig, config=PLOT_CFG, key="ins_run")
+    total = int(m["running_total"].iloc[-1])
+    half = m[m["running_total"] >= total / 2].iloc[0]["month"]
+    peak = m.loc[m["inspections"].idxmax()]
+    insight_foot(f"{total:,} inspections over {len(m)} months; the running total passes half in {half:%B %Y} and the busiest month is "
+                 f"{peak['month']:%B %Y} with {int(peak['inspections']):,} tests.",
+                 "SUM(inspections) OVER (ORDER BY month_start)",
+                 "SELECT month_start, inspections,\n"
+                 "       SUM(inspections) OVER (ORDER BY month_start) AS running_total\n"
+                 "FROM   monthly_inspections;")
+
+    # 4. NTILE
+    insight_head("4 · Annual mileage quartiles", "How many miles per year does a vehicle drive, and where are the quartile boundaries?")
+    q = ntile.assign(label="Quartile " + ntile["quartile"].astype(int).astype(str))
+    fig = go.Figure(go.Bar(x=q["label"], y=q["median_miles_year"], marker_color=NAVY,
+                           customdata=q[["vehicles", "max_miles_year"]],
+                           hovertemplate="%{x}<br>median %{y:,.0f} " + UNIT + " a year<br>%{customdata[0]} vehicles<extra></extra>"))
+    bar_layout(fig, 280).update_xaxes(type="category")
+    fig.update_yaxes(title=dict(text=f"Median {UNIT} per year", font=dict(size=11, color=SLATE)))
+    st.plotly_chart(fig, config=PLOT_CFG, key="ins_ntile")
+    c1, c3 = int(ntile.iloc[0]["max_miles_year"]), int(ntile.iloc[2]["max_miles_year"])
+    neg = int(ntile["negatives"].sum())
+    insight_foot(f"The middle half of the {int(ntile['vehicles'].sum()):,} vehicles drives {c1:,} to {c3:,} {UNIT} a year; "
+                 f"{neg} vehicles show a negative annual mileage, a net drop between first and last reading.",
+                 "NTILE(4) OVER (ORDER BY miles_per_year)",
+                 "SELECT vehicle_id, miles_per_year,\n"
+                 "       NTILE(4) OVER (ORDER BY miles_per_year) AS quartile\n"
+                 "FROM   vehicle_miles_per_year;")
+
+    # 5. LEAD
+    insight_head("5 · Time between tests", "How long is it until the next test of the same vehicle?")
+    g = lead[lead["gap_days"] <= 800]
+    fig = go.Figure(go.Histogram(x=g["gap_days"], xbins=dict(start=0, end=800, size=20), marker=dict(color=NAVY, line=dict(color=WHITE, width=1)),
+                                 hovertemplate="%{x} days<br>%{y:,} tests<extra></extra>"))
+    plotly_layout(fig, 280).update_layout(bargap=0)
+    fig.update_yaxes(tickformat=",", title=dict(text="Tests", font=dict(size=11, color=SLATE)))
+    fig.update_xaxes(title=dict(text="Days to the next test", font=dict(size=11, color=SLATE)))
+    st.plotly_chart(fig, config=PLOT_CFG, key="ins_lead")
+    gaps = lead["gap_days"].astype(float)
+    late = int((gaps > 548).sum())
+    insight_foot(f"The typical gap is {int(gaps.median())} days (about a year); {late:,} of {len(gaps):,} gaps are longer than 18 months, "
+                 f"up to {int(gaps.max()):,} days, where a rollback has the most room to hide.",
+                 "LEAD(test_date) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id)",
+                 "SELECT vehicle_id, test_date,\n"
+                 "       LEAD(test_date) OVER (PARTITION BY vehicle_id\n"
+                 "                             ORDER BY test_date, inspection_id) - test_date AS gap_days\n"
+                 "FROM   inspection;")
+
+
 # ================================================================ navigation
 PAGES = {
     "buyer": st.Page(page_buyer, title="Check a vehicle", url_path="buyer", default=True),
     "inspector": st.Page(page_inspector, title="Record inspection", url_path="inspector"),
     "compliance": st.Page(page_compliance, title="Review alerts", url_path="compliance"),
     "audit": st.Page(page_audit, title="Audit log", url_path="audit"),
+    "insights": st.Page(page_insights, title="Insights", url_path="insights"),
     "about": st.Page(page_about, title="How it works", url_path="about"),
 }
-ROLE_PAGES = {"Admin": ["buyer", "inspector", "compliance", "audit", "about"], "Buyer": ["buyer", "about"],
-              "Inspector": ["inspector", "buyer", "audit", "about"], "Compliance officer": ["compliance", "buyer", "audit", "about"]}
+ROLE_PAGES = {"Admin": ["buyer", "inspector", "compliance", "audit", "insights", "about"], "Buyer": ["buyer", "about"],
+              "Inspector": ["inspector", "buyer", "audit", "about"], "Compliance officer": ["compliance", "buyer", "audit", "insights", "about"]}
 
 with st.sidebar:
     st.markdown('<div class="tk-side-label">Role</div>', unsafe_allow_html=True)
