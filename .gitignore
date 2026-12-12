@@ -5,3 +5,18 @@ Phase*.pdf
 
 # Phase VII app venv
 innovation/.venv/
+
+# Python environments, caches and local secrets (any depth)
+.venv/
+**/.venv/
+venv/
+__pycache__/
+*.pyc
+secrets.toml
+**/.streamlit/secrets.toml
+.env
+
+# Word / Office lock and temp files
+~$*
+.~lock.*#
+*.tmp

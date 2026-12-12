@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 # Reproducible raw extract of the DfT anonymised MOT dataset for TrueKm.
 # Selection: every test row (2022 and 2023 result files) whose vehicle_id % MOD == REM.
 # Rows are copied byte-for-byte (no edits); header kept once. Then every test-item (RfR)

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 # Builds Phase V and runs every test/analytics script; each run is spooled to screenshots/phase5_<nn>_*_output.txt
 # (PDB name and SYSDATE at the top). The password is read at run time (hidden) or taken from the TKM_PWD variable;
 # it is never stored in a file. Run from the repo root: sh plsql/run_phase5.sh

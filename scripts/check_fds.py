@@ -1,3 +1,4 @@
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 """Check functional dependencies in the raw MOT sample (read-only).
 Usage: python3 -I scripts/check_fds.py data/raw"""
 import csv, sys, collections as C, os

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 """Generate the Phase IV final ERD (draw.io) from the LIVE Oracle schema.
 
 Usage (from the repo root):

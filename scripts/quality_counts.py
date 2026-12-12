@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 """Count-only quality checks on the raw MOT extract. Usage: python3 -I scripts/quality_counts.py data/raw/mot_test_result_sample.txt"""
 import sys, csv, collections, datetime as dt
 rows = list(csv.reader(open(sys.argv[1], encoding='utf-8', newline=''), delimiter='|', quoting=csv.QUOTE_NONE))

@@ -243,15 +243,13 @@ s = new_slide("Innovation (live demo)", (
     "Switch to the live Streamlit app now; this slide is only the map. The app is Streamlit with python-oracledb, connected to my PDB. It only shows data and sends input; the rules stay in PL/SQL. "
     "Steps: 1) show the connection and the PDB name c_20251sen120_patrick_tkm_db; 2) buyer enters a vehicle ID, show the history report and its risk level; "
     "3) inspector records a lower reading, it comes back FLAGGED and an alert appears; 4) with the test clock set to a weekday, a change is denied and the audit dashboard shows it; "
-    "5) compliance officer reviews the alert. Screenshots from innovation/screenshots/ will be added to the marked area as a fallback if the live demo fails."), 8)
-panel(s, 0.5, 1.5, 7.4, 5.3, fill=RGBColor(0xFF, 0xF8, 0xE1))
-text_box(s, 0.7, 2.6, 7.0, 3.2, [
-    "[ LIVE DEMO AREA ]",
-    "Switch to the Streamlit app connected to the PDB",
-    "PLACEHOLDER: screenshots from innovation/screenshots/ to be added here"],
-    size=22, color=GREY, bullet=False, bold_first=True, align=PP_ALIGN.CENTER)
-text_box(s, 8.2, 1.45, 4.7, 0.5, ["Demo steps"], size=24, color=NAVY, bullet=False, bold_first=True)
-text_box(s, 8.2, 2.0, 4.7, 4.9, [
+    "5) compliance officer reviews the alert. The two screenshots on the slide (buyer check, audit log) are real captures from innovation/screenshots/ and are the fallback if the live demo fails."), 8)
+# Real app screenshots (fallback if the live demo fails): buyer check and audit log
+panel(s, 0.4, 1.4, 7.7, 5.7, fill=LIGHT)
+picture(s, "innovation/screenshots/page1_buyer.png", 0.5, 1.5, 3.75, 5.5)
+picture(s, "innovation/screenshots/page4_audit_log.png", 4.25, 1.5, 3.75, 5.5)
+text_box(s, 8.4, 1.45, 4.6, 0.5, ["Demo steps"], size=24, color=NAVY, bullet=False, bold_first=True)
+text_box(s, 8.4, 2.0, 4.6, 4.9, [
     "1. Connect: show the PDB name",
     "2. Buyer: vehicle ID → history report + risk level",
     "3. Inspector: lower reading → FLAGGED + alert",

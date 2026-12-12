@@ -1,3 +1,4 @@
+# Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
 """Draw the TrueKm final (Phase IV) ERD in crow's-foot notation -> erd.png.
 
 Graphviz (dot) and mermaid-cli are not installed here, so the crow's-foot
