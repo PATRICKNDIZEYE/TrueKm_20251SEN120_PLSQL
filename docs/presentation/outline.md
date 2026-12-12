@@ -5,7 +5,7 @@ Speaker: Patrick Ndizeye (20251SEN120). Slide file: [TrueKm_Phase0_Presentation.
 ## Slide 1 — Title
 - TrueKm: Vehicle Inspection History and Odometer Fraud Detection System
 - Patrick Ndizeye · 20251SEN120 · Group C · INSY 8311 Database Development with PL/SQL · Instructor Eric Maniraguha
-- GitHub: https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL
+- GitHub: https://github.com/PATRICKNDIZEYE/patrick_20251SEN120_trueKm
 
 ## Slide 2 — Background and problem
 - Who is hurt: used-car buyers, plus garages and insurers who rely on the mileage figure.

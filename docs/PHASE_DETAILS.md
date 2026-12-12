@@ -13,7 +13,7 @@ Longer explanations moved out of the root [README](../README.md): identity, prob
 | **Course** | INSY 8311 — Database Development with PL/SQL |
 | **Instructor** | Eric Maniraguha |
 | **PDB name** | `c_20251sen120_patrick_tkm_db` (Oracle XE 21c, admin user `patrick_admin`) |
-| **Repository** | https://github.com/PATRICKNDIZEYE/TrueKm_20251SEN120_PLSQL |
+| **Repository** | https://github.com/PATRICKNDIZEYE/patrick_20251SEN120_trueKm |
 | **Keywords** | odometer fraud, inspection history, vehicle verification |
 
 ## 2. Problem and objectives
