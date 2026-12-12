@@ -7,7 +7,7 @@ RUN_DATE
 --------------------------------
 C_20251SEN120_PATRICK_TKM_DB   SYS
 PATRICK_ADMIN
-2026-12-12 SAT 01:02:33
+2026-12-12 SAT 07:41:53
 
 
 1 row selected.
@@ -66,9 +66,9 @@ PL/SQL procedure successfully completed.
 
   AUDIT_ID DB_USER    TABLE_NAME                     OPERATION  RESULT     REASON     RECORD_KEY               DETAIL
 ---------- ---------- ------------------------------ ---------- ---------- ---------- ------------------------ --------------------------------------------------
-       108 SYS        INSPECTION                     UPDATE     ALLOWED               15516,15517,15518        3 row(s)
-       110 SYS        INSPECTION                     UPDATE     DENIED     WEEKDAY                             WEEKDAY: statement on inspection
-       111 SYS        INSPECTION                     DELETE     DENIED     WEEKDAY                             WEEKDAY: statement on inspection
+       468 SYS        INSPECTION                     UPDATE     ALLOWED               15516,15517,15518        3 row(s)
+       470 SYS        INSPECTION                     UPDATE     DENIED     WEEKDAY                             WEEKDAY: statement on inspection
+       471 SYS        INSPECTION                     DELETE     DENIED     WEEKDAY                             WEEKDAY: statement on inspection
 
 3 rows selected.
 
