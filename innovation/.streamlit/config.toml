@@ -1,14 +1,14 @@
-# TrueKm brand theme (assets/brand/README.md). No secrets here: the password stays in TKM_DB_PASSWORD or secrets.toml.
+# TrueKm theme: neutral surfaces, one navy accent (assets/brand/README.md). No secrets here: the password stays in TKM_DB_PASSWORD or secrets.toml.
 [theme]
 base = "light"
-primaryColor = "#14B8A6"
+primaryColor = "#0B1F3A"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F5F9"
-textColor = "#0B1F3A"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap, sans-serif"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#0F172A"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
 headingFont = "Inter, sans-serif"
 borderColor = "#E2E8F0"
-baseRadius = "0.6rem"
+baseRadius = "6px"
 
 [client]
 toolbarMode = "viewer"
