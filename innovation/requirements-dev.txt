@@ -1,0 +1,2 @@
+# Only for take_screenshots.py (not needed to run the app). Uses the installed Google Chrome (channel="chrome").
+playwright==1.60.0
