@@ -12,6 +12,8 @@
 
 Full phase-by-phase details: [docs/PHASE_DETAILS.md](docs/PHASE_DETAILS.md)
 
+Presentation & demo guide: [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md)
+
 ## 1. Problem and objectives
 
 Used-car buyers cannot check a vehicle's real mileage. A seller can roll the odometer back between two inspections, and no single history exists to expose it. TrueKm is an Oracle PL/SQL database that stores inspection and odometer records, flags any reading lower than the previous one with a trigger, and shows the buyer a verified history report in a simple app.
