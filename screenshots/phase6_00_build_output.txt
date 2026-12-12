@@ -1,14 +1,7 @@
 
-PDB_NAME                       SESSION_USER_NA
------------------------------- ---------------
-SCHEMA_NAME
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RUN_DATE
---------------------------------
-C_20251SEN120_PATRICK_TKM_DB   SYS
-PATRICK_ADMIN
-2026-12-12 SAT 07:41:44
-
+PDB                              SESSION_USER_NAME  SCHEMA_NAME        RUN_DATE                                                                                                                         
+-------------------------------- ------------------ ------------------ ------------------------------                                                                                                   
+C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:41:04                                                                                                          
 
 1 row selected.
 
@@ -25,13 +18,13 @@ PL/SQL procedure successfully completed.
 Commit complete.
 
 
-HOLIDAY_DATE            HOLIDAY_NAME                             COUNTRY                                  SOURCE
------------------------ ---------------------------------------- ---------------------------------------- -------------------------------------------------------
-2026-12-25 FRI          Christmas Day                            Rwanda                                   https://www.gov.rw/holidays
-2026-12-26 SAT          Boxing Day                               Rwanda                                   https://www.gov.rw/holidays
-2027-01-01 FRI          New Year's Day                           Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027
-2027-01-02 SAT          New Year holiday (presidential order)    Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027
-2027-02-01 MON          National Heroes' Day                     Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027
+HOLIDAY_DATE            HOLIDAY_NAME                             COUNTRY                                  SOURCE                                                                                        
+----------------------- ---------------------------------------- ---------------------------------------- -------------------------------------------------------                                       
+2026-12-25 FRI          Christmas Day                            Rwanda                                   https://www.gov.rw/holidays                                                                   
+2026-12-26 SAT          Boxing Day                               Rwanda                                   https://www.gov.rw/holidays                                                                   
+2027-01-01 FRI          New Year's Day                           Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027                                          
+2027-01-02 SAT          New Year holiday (presidential order)    Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027                                          
+2027-02-01 MON          National Heroes' Day                     Rwanda                                   https://www.officeholidays.com/countries/rwanda/2027                                          
 
 5 rows selected.
 
@@ -67,56 +60,56 @@ Trigger created.
 
 No errors.
 
-OBJECT_NAME                      OBJECT_TYPE             STATUS
--------------------------------- ----------------------- -------
-TRUEKM_PKG                       PACKAGE                 VALID
-TRUEKM_SECURITY_PKG              PACKAGE                 VALID
-TRUEKM_PKG                       PACKAGE BODY            VALID
-TRUEKM_SECURITY_PKG              PACKAGE BODY            VALID
-HOLIDAYS                         TABLE                   VALID
-TRG_APP_USER_RESTRICT            TRIGGER                 VALID
-TRG_FAILURE_ITEM_RESTRICT        TRIGGER                 VALID
-TRG_INSPECTION_COMPOUND          TRIGGER                 VALID
-TRG_ODOMETER_ALERT_RESTRICT      TRIGGER                 VALID
-TRG_VEHICLE_RESTRICT             TRIGGER                 VALID
-VW_UPCOMING_MONTH_HOLIDAYS       VIEW                    VALID
+OBJECT_NAME                      OBJECT_TYPE             STATUS                                                                                                                                         
+-------------------------------- ----------------------- -------                                                                                                                                        
+TRUEKM_PKG                       PACKAGE                 VALID                                                                                                                                          
+TRUEKM_SECURITY_PKG              PACKAGE                 VALID                                                                                                                                          
+TRUEKM_PKG                       PACKAGE BODY            VALID                                                                                                                                          
+TRUEKM_SECURITY_PKG              PACKAGE BODY            VALID                                                                                                                                          
+HOLIDAYS                         TABLE                   VALID                                                                                                                                          
+TRG_APP_USER_RESTRICT            TRIGGER                 VALID                                                                                                                                          
+TRG_FAILURE_ITEM_RESTRICT        TRIGGER                 VALID                                                                                                                                          
+TRG_INSPECTION_COMPOUND          TRIGGER                 VALID                                                                                                                                          
+TRG_ODOMETER_ALERT_RESTRICT      TRIGGER                 VALID                                                                                                                                          
+TRG_VEHICLE_RESTRICT             TRIGGER                 VALID                                                                                                                                          
+VW_UPCOMING_MONTH_HOLIDAYS       VIEW                    VALID                                                                                                                                          
 
 11 rows selected.
 
 
-TRIGGER_NAME                 TABLE_NAME       TRIGGER_TYPE
----------------------------- ---------------- ----------------
-TRIGGERING_EVENT
+TRIGGER_NAME                 TABLE_NAME       TRIGGER_TYPE                                                                                                                                              
+---------------------------- ---------------- ----------------                                                                                                                                          
+TRIGGERING_EVENT                                                                                                                                                                                        
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-STATUS
---------
-TRG_APP_USER_RESTRICT        APP_USER         BEFORE STATEMENT
-INSERT OR UPDATE OR DELETE
-ENABLED
-
-TRG_FAILURE_ITEM_RESTRICT    FAILURE_ITEM     BEFORE STATEMENT
-INSERT OR UPDATE OR DELETE
-ENABLED
-
-TRG_INSPECTION_COMPOUND      INSPECTION       COMPOUND
-INSERT OR UPDATE OR DELETE
-ENABLED
-
-TRG_ODOMETER_ALERT_RESTRICT  ODOMETER_ALERT   BEFORE STATEMENT
-INSERT OR UPDATE OR DELETE
-ENABLED
-
-TRG_VEHICLE_RESTRICT         VEHICLE          BEFORE STATEMENT
-INSERT OR UPDATE OR DELETE
-ENABLED
-
+STATUS                                                                                                                                                                                                  
+--------                                                                                                                                                                                                
+TRG_APP_USER_RESTRICT        APP_USER         BEFORE STATEMENT                                                                                                                                          
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+TRG_FAILURE_ITEM_RESTRICT    FAILURE_ITEM     BEFORE STATEMENT                                                                                                                                          
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+TRG_INSPECTION_COMPOUND      INSPECTION       COMPOUND                                                                                                                                                  
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+TRG_ODOMETER_ALERT_RESTRICT  ODOMETER_ALERT   BEFORE STATEMENT                                                                                                                                          
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
+TRG_VEHICLE_RESTRICT         VEHICLE          BEFORE STATEMENT                                                                                                                                          
+INSERT OR UPDATE OR DELETE                                                                                                                                                                              
+ENABLED                                                                                                                                                                                                 
+                                                                                                                                                                                                        
 
 5 rows selected.
 
 
-COMPILE_ERRORS
---------------
-             0
+COMPILE_ERRORS                                                                                                                                                                                          
+--------------                                                                                                                                                                                          
+             0                                                                                                                                                                                          
 
 1 row selected.
 

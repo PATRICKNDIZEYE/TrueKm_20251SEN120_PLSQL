@@ -1,364 +1,306 @@
 
-PDB_NAME                       SESSION_USER_NA
------------------------------- ---------------
-SCHEMA_NAME
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RUN_DATE
---------------------------------
-C_20251SEN120_PATRICK_TKM_DB   SYS
-PATRICK_ADMIN
-2026-12-12 SAT 07:42:10
-
+PDB                              SESSION_USER_NAME  SCHEMA_NAME        RUN_DATE                                                                                                                         
+-------------------------------- ------------------ ------------------ ------------------------------                                                                                                   
+C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:41:39                                                                                                          
 
 1 row selected.
 
 
-DB_USER        DAY                REASON     DENIED_ATTEMPTS
--------------- ------------------ ---------- ---------------
-PATRICK_ADMIN  12-DEC-26          HOLIDAY                  4
-PATRICK_ADMIN  12-DEC-26          WEEKDAY                 25
-SYS            12-DEC-26          HOLIDAY                 10
-SYS            12-DEC-26          WEEKDAY                 25
+DB_USER        DAY                REASON     DENIED_ATTEMPTS                                                                                                                                                                
+-------------- ------------------ ---------- ---------------                                                                                                                                                                
+PATRICK_ADMIN  12-DEC-26          HOLIDAY                  4                                                                                                                                                                
+PATRICK_ADMIN  12-DEC-26          WEEKDAY                 25                                                                                                                                                                
+SYS            12-DEC-26          HOLIDAY                  5                                                                                                                                                                
+SYS            12-DEC-26          WEEKDAY                 14                                                                                                                                                                
 
 4 rows selected.
 
 
-  AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     DETAIL
----------- ------------------- -------------- ---------------- ---------- ---------- ---------- --------------------------------------------------
-       535 2026-12-12 07:42:09 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED               test clock cleared; real SYSDATE in use
-       534 2026-12-12 07:42:08 SYS            INSPECTION       INSERT     ALLOWED               1 row(s)
-       533 2026-12-12 07:42:08 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       532 2026-12-12 07:42:08 SYS            INSPECTION       INSERT     ALLOWED               1 row(s)
-       531 2026-12-12 07:42:07 SYS            ODOMETER_ALERT   UPDATE     ALLOWED               statement on odometer_alert
-       530 2026-12-12 07:42:06 SYS            INSPECTION       DELETE     ALLOWED               1 row(s)
-       529 2026-12-12 07:42:06 SYS            FAILURE_ITEM     DELETE     ALLOWED               statement on failure_item
-       528 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   DELETE     ALLOWED               statement on odometer_alert
-       527 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       526 2026-12-12 07:42:06 SYS            INSPECTION       UPDATE     ALLOWED               1 row(s)
-       525 2026-12-12 07:42:06 SYS            INSPECTION       INSERT     ALLOWED               1 row(s)
-       524 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       523 2026-12-12 07:42:06 SYS            INSPECTION       INSERT     ALLOWED               1 row(s)
-       522 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       521 2026-12-12 07:42:06 SYS            INSPECTION       UPDATE     ALLOWED               1 row(s)
-       520 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       519 2026-12-12 07:42:06 SYS            INSPECTION       UPDATE     ALLOWED               1 row(s)
-       518 2026-12-12 07:42:06 SYS            INSPECTION       UPDATE     ALLOWED               1 row(s)
-       517 2026-12-12 07:42:06 SYS            ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert
-       516 2026-12-12 07:42:06 SYS            INSPECTION       UPDATE     ALLOWED               1 row(s)
+  AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     DETAIL                                                                                                                      
+---------- ------------------- -------------- ---------------- ---------- ---------- ---------- --------------------------------------------------                                                                          
+       434 2026-12-12 07:41:38 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED               test clock cleared; real SYSDATE in use                                                                                     
+       433 2026-12-12 07:41:38 PATRICK_ADMIN  INSPECTION       DELETE     ALLOWED               1 row(s)                                                                                                                    
+       432 2026-12-12 07:41:38 PATRICK_ADMIN  FAILURE_ITEM     DELETE     ALLOWED               statement on failure_item                                                                                                   
+       431 2026-12-12 07:41:38 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     ALLOWED               statement on odometer_alert                                                                                                 
+       430 2026-12-12 07:41:38 PATRICK_ADMIN  ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert                                                                                                 
+       429 2026-12-12 07:41:38 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               1 row(s)                                                                                                                    
+       428 2026-12-12 07:41:37 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               test clock set to 2026-12-19                                                                                                
+       427 2026-12-12 07:41:37 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     DENIED     WEEKDAY    WEEKDAY: statement on odometer_alert                                                                                        
+       426 2026-12-12 07:41:37 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               test clock set to 2026-12-14                                                                                                
+       425 2026-12-12 07:41:34 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED               test clock cleared; real SYSDATE in use                                                                                     
+       424 2026-12-12 07:41:34 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               1 row(s)                                                                                                                    
+       423 2026-12-12 07:41:33 PATRICK_ADMIN  ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert                                                                                                 
+       422 2026-12-12 07:41:33 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               1 row(s)                                                                                                                    
+       421 2026-12-12 07:41:32 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     ALLOWED               statement on odometer_alert                                                                                                 
+       420 2026-12-12 07:41:30 PATRICK_ADMIN  INSPECTION       DELETE     ALLOWED               1 row(s)                                                                                                                    
+       419 2026-12-12 07:41:30 PATRICK_ADMIN  FAILURE_ITEM     DELETE     ALLOWED               statement on failure_item                                                                                                   
+       418 2026-12-12 07:41:29 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     ALLOWED               statement on odometer_alert                                                                                                 
+       417 2026-12-12 07:41:29 PATRICK_ADMIN  ODOMETER_ALERT   INSERT     ALLOWED               statement on odometer_alert                                                                                                 
+       416 2026-12-12 07:41:29 PATRICK_ADMIN  INSPECTION       UPDATE     ALLOWED               1 row(s)                                                                                                                    
+       415 2026-12-12 07:41:29 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               1 row(s)                                                                                                                    
 
 20 rows selected.
 
 
-TABLE_NAME       OPERATION  RESULT       ATTEMPTS
----------------- ---------- ---------- ----------
-APP_USER         UPDATE     ALLOWED             4
-FAILURE_ITEM     DELETE     ALLOWED             7
-FAILURE_ITEM     DELETE     DENIED              4
-INSPECTION       DELETE     ALLOWED             7
-INSPECTION       DELETE     DENIED              8
-INSPECTION       INSERT     ALLOWED           130
-INSPECTION       INSERT     DENIED             26
-INSPECTION       UPDATE     ALLOWED            55
-INSPECTION       UPDATE     DENIED              8
-ODOMETER_ALERT   DELETE     ALLOWED             7
-ODOMETER_ALERT   DELETE     DENIED              7
-ODOMETER_ALERT   INSERT     ALLOWED            47
-ODOMETER_ALERT   UPDATE     ALLOWED            39
-ODOMETER_ALERT   UPDATE     DENIED              4
-TEST_CLOCK       CLOCK_OFF  ALLOWED            20
-TEST_CLOCK       CLOCK_ON   ALLOWED            67
-VEHICLE          INSERT     ALLOWED            12
-VEHICLE          UPDATE     ALLOWED             2
-VEHICLE          UPDATE     DENIED              7
+TABLE_NAME       OPERATION  RESULT       ATTEMPTS                                                                                                                                                                           
+---------------- ---------- ---------- ----------                                                                                                                                                                           
+APP_USER         UPDATE     ALLOWED             3                                                                                                                                                                           
+FAILURE_ITEM     DELETE     ALLOWED             6                                                                                                                                                                           
+FAILURE_ITEM     DELETE     DENIED              3                                                                                                                                                                           
+INSPECTION       DELETE     ALLOWED             6                                                                                                                                                                           
+INSPECTION       DELETE     DENIED              6                                                                                                                                                                           
+INSPECTION       INSERT     ALLOWED           101                                                                                                                                                                           
+INSPECTION       INSERT     DENIED             19                                                                                                                                                                           
+INSPECTION       UPDATE     ALLOWED            42                                                                                                                                                                           
+INSPECTION       UPDATE     DENIED              6                                                                                                                                                                           
+ODOMETER_ALERT   DELETE     ALLOWED             6                                                                                                                                                                           
+ODOMETER_ALERT   DELETE     DENIED              6                                                                                                                                                                           
+ODOMETER_ALERT   INSERT     ALLOWED            37                                                                                                                                                                           
+ODOMETER_ALERT   UPDATE     ALLOWED            30                                                                                                                                                                           
+ODOMETER_ALERT   UPDATE     DENIED              3                                                                                                                                                                           
+TEST_CLOCK       CLOCK_OFF  ALLOWED            16                                                                                                                                                                           
+TEST_CLOCK       CLOCK_ON   ALLOWED            54                                                                                                                                                                           
+VEHICLE          INSERT     ALLOWED             9                                                                                                                                                                           
+VEHICLE          UPDATE     ALLOWED             2                                                                                                                                                                           
+VEHICLE          UPDATE     DENIED              5                                                                                                                                                                           
 
 19 rows selected.
 
 
-DB_USER        RESULT       ATTEMPTS PCT_OF_USER
--------------- ---------- ---------- -----------
-PATRICK_ADMIN  ALLOWED           172        85.6
-PATRICK_ADMIN  DENIED             29        14.4
-SYS            ALLOWED           138        79.8
-SYS            DENIED             35        20.2
+DB_USER        RESULT       ATTEMPTS PCT_OF_USER                                                                                                                                                                            
+-------------- ---------- ---------- -----------                                                                                                                                                                            
+PATRICK_ADMIN  ALLOWED           172        85.6                                                                                                                                                                            
+PATRICK_ADMIN  DENIED             29        14.4                                                                                                                                                                            
+SYS            ALLOWED            70        78.7                                                                                                                                                                            
+SYS            DENIED             19        21.3                                                                                                                                                                            
 
 4 rows selected.
 
 
-  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION
----------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------
-RECORD_KEY                                                   DETAIL
------------------------------------------------------------- --------------------------------------------------
-        75 2026-12-12 01:02:31 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-        84 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-18                                                   test clock set to 2026-12-18
-
-        86 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-        90 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-18                                                   test clock set to 2026-10-18
-
-        92 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-        95 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-26                                                   test clock set to 2026-12-26
-
-        97 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2027-01-02                                                   test clock set to 2027-01-02
-
-        99 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2027-03-06                                                   test clock set to 2027-03-06
-
-       101 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       104 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       105 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       106 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       107 2026-12-12 01:02:33 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       109 2026-12-12 01:02:33 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-15                                                   test clock set to 2026-12-15
-
-       112 2026-12-12 01:02:34 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       113 2026-12-12 01:02:35 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       175 2026-12-12 01:02:45 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       181 2026-12-12 07:35:52 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       185 2026-12-12 07:35:57 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       194 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-18                                                   test clock set to 2026-12-18
-
-       196 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       200 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-18                                                   test clock set to 2026-10-18
-
-       202 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       205 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-26                                                   test clock set to 2026-12-26
-
-       207 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2027-01-02                                                   test clock set to 2027-01-02
-
-       209 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2027-03-06                                                   test clock set to 2027-03-06
-
-       211 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       214 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       215 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       216 2026-12-12 07:35:59 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       217 2026-12-12 07:36:02 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       219 2026-12-12 07:36:03 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-15                                                   test clock set to 2026-12-15
-
-  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION
----------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------
-RECORD_KEY                                                   DETAIL
------------------------------------------------------------- --------------------------------------------------
-
-       222 2026-12-12 07:36:03 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       223 2026-12-12 07:36:12 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       225 2026-12-12 07:36:12 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       227 2026-12-12 07:36:13 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       228 2026-12-12 07:36:29 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       233 2026-12-12 07:36:32 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       291 2026-12-12 07:36:42 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       292 2026-12-12 07:37:07 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       293 2026-12-12 07:37:18 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       294 2026-12-12 07:37:27 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       295 2026-12-12 07:37:46 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       296 2026-12-12 07:37:59 PATRICK_ADMIN  ndizeye                                                                                                                          CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       303 2026-12-12 07:38:23 PATRICK_ADMIN  ndizeye                                                                                                                          CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       311 2026-12-12 07:40:25 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       315 2026-12-12 07:40:26 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       317 2026-12-12 07:40:26 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       318 2026-12-12 07:40:32 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       324 2026-12-12 07:40:32 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       325 2026-12-12 07:41:10 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       334 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-18                                                   test clock set to 2026-12-18
-
-       336 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       340 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-18                                                   test clock set to 2026-10-18
-
-       342 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       345 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-26                                                   test clock set to 2026-12-26
-
-       347 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2027-01-02                                                   test clock set to 2027-01-02
-
-       349 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2027-03-06                                                   test clock set to 2027-03-06
-
-       351 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       354 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       355 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       356 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       357 2026-12-12 07:41:14 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       359 2026-12-12 07:41:15 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-
-  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION
----------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------
-RECORD_KEY                                                   DETAIL
------------------------------------------------------------- --------------------------------------------------
-2026-12-15                                                   test clock set to 2026-12-15
-
-       362 2026-12-12 07:41:15 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       363 2026-12-12 07:41:17 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       425 2026-12-12 07:41:34 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       426 2026-12-12 07:41:37 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       428 2026-12-12 07:41:37 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       434 2026-12-12 07:41:38 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       435 2026-12-12 07:41:49 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-14                                                   test clock set to 2026-12-14
-
-       444 2026-12-12 07:41:50 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-18                                                   test clock set to 2026-12-18
-
-       446 2026-12-12 07:41:50 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       450 2026-12-12 07:41:50 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-18                                                   test clock set to 2026-10-18
-
-       452 2026-12-12 07:41:50 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       455 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-26                                                   test clock set to 2026-12-26
-
-       457 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_ON
-2027-01-02                                                   test clock set to 2027-01-02
-
-       459 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_ON
-2027-03-06                                                   test clock set to 2027-03-06
-
-       461 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       464 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       465 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-19                                                   test clock set to 2026-12-19
-
-       466 2026-12-12 07:41:51 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       467 2026-12-12 07:41:53 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       469 2026-12-12 07:41:53 SYS            oracle                                                                                                                           CLOCK_ON
-2026-12-15                                                   test clock set to 2026-12-15
-
-       472 2026-12-12 07:41:54 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-       473 2026-12-12 07:41:55 SYS            oracle                                                                                                                           CLOCK_ON
-2026-10-17                                                   test clock set to 2026-10-17
-
-       535 2026-12-12 07:42:09 SYS            oracle                                                                                                                           CLOCK_OFF
-                                                             test clock cleared; real SYSDATE in use
-
-
-87 rows selected.
+  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION                                    
+---------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------                                   
+RECORD_KEY                                                   DETAIL                                                                                                                                                         
+------------------------------------------------------------ --------------------------------------------------                                                                                                             
+        75 2026-12-12 01:02:31 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+        84 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-18                                                   test clock set to 2026-12-18                                                                                                                                   
+                                                                                                                                                                                                                            
+        86 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+        90 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-18                                                   test clock set to 2026-10-18                                                                                                                                   
+                                                                                                                                                                                                                            
+        92 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+        95 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-26                                                   test clock set to 2026-12-26                                                                                                                                   
+                                                                                                                                                                                                                            
+        97 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2027-01-02                                                   test clock set to 2027-01-02                                                                                                                                   
+                                                                                                                                                                                                                            
+        99 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2027-03-06                                                   test clock set to 2027-03-06                                                                                                                                   
+                                                                                                                                                                                                                            
+       101 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       104 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       105 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       106 2026-12-12 01:02:32 SYS            oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       107 2026-12-12 01:02:33 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       109 2026-12-12 01:02:33 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-15                                                   test clock set to 2026-12-15                                                                                                                                   
+                                                                                                                                                                                                                            
+       112 2026-12-12 01:02:34 SYS            oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       113 2026-12-12 01:02:35 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       175 2026-12-12 01:02:45 SYS            oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       181 2026-12-12 07:35:52 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       185 2026-12-12 07:35:57 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       194 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-18                                                   test clock set to 2026-12-18                                                                                                                                   
+                                                                                                                                                                                                                            
+       196 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       200 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-18                                                   test clock set to 2026-10-18                                                                                                                                   
+                                                                                                                                                                                                                            
+       202 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       205 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-26                                                   test clock set to 2026-12-26                                                                                                                                   
+                                                                                                                                                                                                                            
+       207 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2027-01-02                                                   test clock set to 2027-01-02                                                                                                                                   
+                                                                                                                                                                                                                            
+       209 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2027-03-06                                                   test clock set to 2027-03-06                                                                                                                                   
+                                                                                                                                                                                                                            
+       211 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       214 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       215 2026-12-12 07:35:58 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       216 2026-12-12 07:35:59 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       217 2026-12-12 07:36:02 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       219 2026-12-12 07:36:03 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-15                                                   test clock set to 2026-12-15                                                                                                                                   
+
+  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION                                    
+---------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------                                   
+RECORD_KEY                                                   DETAIL                                                                                                                                                         
+------------------------------------------------------------ --------------------------------------------------                                                                                                             
+                                                                                                                                                                                                                            
+       222 2026-12-12 07:36:03 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       223 2026-12-12 07:36:12 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       225 2026-12-12 07:36:12 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       227 2026-12-12 07:36:13 SYS            oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       228 2026-12-12 07:36:29 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       233 2026-12-12 07:36:32 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       291 2026-12-12 07:36:42 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       292 2026-12-12 07:37:07 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       293 2026-12-12 07:37:18 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       294 2026-12-12 07:37:27 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       295 2026-12-12 07:37:46 SYS            oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       296 2026-12-12 07:37:59 PATRICK_ADMIN  ndizeye                                                                                                                          CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       303 2026-12-12 07:38:23 PATRICK_ADMIN  ndizeye                                                                                                                          CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       311 2026-12-12 07:40:25 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       315 2026-12-12 07:40:26 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       317 2026-12-12 07:40:26 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       318 2026-12-12 07:40:32 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       324 2026-12-12 07:40:32 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       325 2026-12-12 07:41:10 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       334 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-18                                                   test clock set to 2026-12-18                                                                                                                                   
+                                                                                                                                                                                                                            
+       336 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       340 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-18                                                   test clock set to 2026-10-18                                                                                                                                   
+                                                                                                                                                                                                                            
+       342 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       345 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-26                                                   test clock set to 2026-12-26                                                                                                                                   
+                                                                                                                                                                                                                            
+       347 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2027-01-02                                                   test clock set to 2027-01-02                                                                                                                                   
+                                                                                                                                                                                                                            
+       349 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2027-03-06                                                   test clock set to 2027-03-06                                                                                                                                   
+                                                                                                                                                                                                                            
+       351 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       354 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       355 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       356 2026-12-12 07:41:11 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       357 2026-12-12 07:41:14 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       359 2026-12-12 07:41:15 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+
+  AUDIT_ID AT                  DB_USER        OS_USER                                                                                                                          OPERATION                                    
+---------- ------------------- -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------                                   
+RECORD_KEY                                                   DETAIL                                                                                                                                                         
+------------------------------------------------------------ --------------------------------------------------                                                                                                             
+2026-12-15                                                   test clock set to 2026-12-15                                                                                                                                   
+                                                                                                                                                                                                                            
+       362 2026-12-12 07:41:15 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       363 2026-12-12 07:41:17 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-10-17                                                   test clock set to 2026-10-17                                                                                                                                   
+                                                                                                                                                                                                                            
+       425 2026-12-12 07:41:34 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+       426 2026-12-12 07:41:37 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-14                                                   test clock set to 2026-12-14                                                                                                                                   
+                                                                                                                                                                                                                            
+       428 2026-12-12 07:41:37 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_ON                                     
+2026-12-19                                                   test clock set to 2026-12-19                                                                                                                                   
+                                                                                                                                                                                                                            
+       434 2026-12-12 07:41:38 PATRICK_ADMIN  oracle                                                                                                                           CLOCK_OFF                                    
+                                                             test clock cleared; real SYSDATE in use                                                                                                                        
+                                                                                                                                                                                                                            
+
+70 rows selected.
 

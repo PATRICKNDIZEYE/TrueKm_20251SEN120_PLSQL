@@ -1,88 +1,79 @@
 
-PDB_NAME                       SESSION_USER_NA
------------------------------- ---------------
-SCHEMA_NAME
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RUN_DATE
---------------------------------
-C_20251SEN120_PATRICK_TKM_DB   SYS
-PATRICK_ADMIN
-2026-12-12 SAT 07:41:49
-
+PDB                              SESSION_USER_NAME  SCHEMA_NAME        RUN_DATE                                                                                                                         
+-------------------------------- ------------------ ------------------ ------------------------------                                                                                                   
+C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:41:09                                                                                                          
 
 1 row selected.
 
 
-
-
+                                                                                                                                                                                                                            
+                                                                                                                                                                                                                            
 
 1 row selected.
 
 ==== Counts before the tests
 
-INSPECTION_ROWS ALERT_ROWS
---------------- ----------
-           4815         11
+INSPECTION_ROWS ALERT_ROWS                                                                                                                                                                                                  
+--------------- ----------                                                                                                                                                                                                  
+           4815         11                                                                                                                                                                                                  
 
 1 row selected.
 
-Real SYSDATE = SAT 2026-12-12 07:41; DB time zone +00:00; session time zone +00:00
+Real SYSDATE = SAT 2026-12-12 07:41; DB time zone +00:00; session time zone +00:00                                                                                                                                          
 
---- T1 WEEKDAY (Monday) | effective date MON 2026-12-14 | upcoming month starts 2027-01-01 | reason=WEEKDAY
-DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   UPDATE inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   DELETE inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   UPDATE vehicle                    -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   UPDATE odometer_alert             -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   DELETE odometer_alert             -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   DELETE failure_item               -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
-DENIED   truekm_pkg.record_inspection      -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
+--- T1 WEEKDAY (Monday) | effective date MON 2026-12-14 | upcoming month starts 2027-01-01 | reason=WEEKDAY                                                                                                                
+DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   UPDATE inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   DELETE inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   UPDATE vehicle                    -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   UPDATE odometer_alert             -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   DELETE odometer_alert             -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   DELETE failure_item               -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
+DENIED   truekm_pkg.record_inspection      -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
 
---- T1b WEEKDAY (Friday, last weekday before the weekend) | effective date FRI 2026-12-18 | upcoming month starts 2027-01-01 | reason=WEEKDAY
-DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Friday 18-Dec-2026). Try again on the weekend.
+--- T1b WEEKDAY (Friday, last weekday before the weekend) | effective date FRI 2026-12-18 | upcoming month starts 2027-01-01 | reason=WEEKDAY                                                                              
+DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Friday 18-Dec-2026). Try again on the weekend.                                                              
 
---- T2 WEEKEND (Saturday, no holiday in November) | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)
-ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)
-ALLOWED  UPDATE inspection                 -> 1 row(s) changed (rolled back next)
-ALLOWED  UPDATE odometer_alert             -> 1 row(s) changed (rolled back next)
+--- T2 WEEKEND (Saturday, not a holiday) | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                        
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
+ALLOWED  UPDATE inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
+ALLOWED  UPDATE odometer_alert             -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T2b WEEKEND (Sunday) | effective date SUN 2026-10-18 | upcoming month starts 2026-11-01 | reason=NULL (allowed)
-ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)
+--- T2b WEEKEND (Sunday) | effective date SUN 2026-10-18 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                                        
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T3a HOLIDAY: Saturday 19 Dec, Jan-2027 (upcoming month) holds holidays (year boundary) | effective date SAT 2026-12-19 | upcoming month starts 2027-01-01 | reason=HOLIDAY
-DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on a public holiday or in the month before one (Saturday 19-Dec-2026; holiday: 01-Jan-2027 New Year's Day).
-DENIED   UPDATE vehicle                    -> ORA-20102: TrueKm rule: data changes are not allowed on a public holiday or in the month before one (Saturday 19-Dec-2026; holiday: 01-Jan-2027 New Year's Day).
+--- T3a WEEKEND: Saturday 19 Dec is NOT a holiday, so allowed even though Jan-2027 has holidays (year boundary) | effective date SAT 2026-12-19 | upcoming month starts 2027-01-01 | reason=NULL (allowed)                 
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
+ALLOWED  UPDATE vehicle                    -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T3b HOLIDAY: Saturday 26 Dec = Boxing Day itself (seeded) | effective date SAT 2026-12-26 | upcoming month starts 2027-01-01 | reason=HOLIDAY
-DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on a public holiday or in the month before one (Saturday 26-Dec-2026; holiday: 26-Dec-2026 Boxing Day).
+--- T3b HOLIDAY: Saturday 26 Dec = Boxing Day itself (seeded) | effective date SAT 2026-12-26 | upcoming month starts 2027-01-01 | reason=HOLIDAY                                                                          
+DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on public holidays (Saturday 26-Dec-2026, Boxing Day).                                                                   
 
---- T3c HOLIDAY: Saturday 2 Jan 2027 = seeded holiday itself | effective date SAT 2027-01-02 | upcoming month starts 2027-02-01 | reason=HOLIDAY
-DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on a public holiday or in the month before one (Saturday 2-Jan-2027; holiday: 02-Jan-2027 New Year holiday (presidential
-order)).
+--- T3c HOLIDAY: Saturday 2 Jan 2027 = seeded holiday itself | effective date SAT 2027-01-02 | upcoming month starts 2027-02-01 | reason=HOLIDAY                                                                           
+DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on public holidays (Saturday 2-Jan-2027, New Year holiday (presidential order)).                                         
 
---- T4 Saturday 6 Mar 2027, no holiday seeded for March/April: allowed | effective date SAT 2027-03-06 | upcoming month starts 2027-04-01 | reason=NULL (allowed)
-ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)
+--- T4 Saturday 6 Mar 2027, not a holiday: allowed | effective date SAT 2027-03-06 | upcoming month starts 2027-04-01 | reason=NULL (allowed)                                                                              
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T5 before test-only holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)
+--- T5 before test-only holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                                 
 
---- T5 with test-only holiday on Sat 14 Nov 2026 inside the upcoming month | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=HOLIDAY
-DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on a public holiday or in the month before one (Saturday 17-Oct-2026; holiday: 14-Nov-2026 TEST ONLY holiday (rolled
-back)).
+--- T5 with test-only holiday on Sat 14 Nov 2026 (the date itself) | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                              
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T5 after rollback of the test holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)
-ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)
+--- T5 after rollback of the test holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                       
+ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
-Clock cleared: effective date = SAT 2026-12-12 07:41
+Clock cleared: effective date = SAT 2026-12-12 07:41                                                                                                                                                                       
 
 PL/SQL procedure successfully completed.
 
 ==== Year-boundary proof (report Q1): upcoming month for 2026-12-19 and 2026-12-31, and the view
 
-D                  UPCOMING_M
------------------- ----------
-19-DEC-26          2027-01-01
-31-DEC-26          2027-01-01
-31-JAN-27          2027-02-01
+D                  UPCOMING_M                                                                                                                                                                                               
+------------------ ----------                                                                                                                                                                                               
+19-DEC-26          2027-01-01                                                                                                                                                                                               
+31-DEC-26          2027-01-01                                                                                                                                                                                               
+31-JAN-27          2027-02-01                                                                                                                                                                                               
 
 3 rows selected.
 
@@ -90,10 +81,10 @@ D                  UPCOMING_M
 PL/SQL procedure successfully completed.
 
 
-HOLIDAY_DATE       HOLIDAY_NAME                             AS_OF_DATE         UPCOMING_MONTH_STA
------------------- ---------------------------------------- ------------------ ------------------
-01-JAN-27          New Year's Day                           19-DEC-26          01-JAN-27
-02-JAN-27          New Year holiday (presidential order)    19-DEC-26          01-JAN-27
+HOLIDAY_DATE       HOLIDAY_NAME                             AS_OF_DATE         UPCOMING_MONTH_STA                                                                                                                           
+------------------ ---------------------------------------- ------------------ ------------------                                                                                                                           
+01-JAN-27          New Year's Day                           19-DEC-26          01-JAN-27                                                                                                                                    
+02-JAN-27          New Year holiday (presidential order)    19-DEC-26          01-JAN-27                                                                                                                                    
 
 2 rows selected.
 
@@ -102,67 +93,67 @@ PL/SQL procedure successfully completed.
 
 ==== AUDIT_LOG rows written by this run (kept after the ROLLBACKs): user, table, operation, result, reason
 
-  AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     RECORD_KEY     DETAIL
----------- ------------------- -------------- ---------------- ---------- ---------- ---------- -------------- ------------------------------------------------------------
-       435 2026-12-12 07:41:49 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14
-       436 2026-12-12 07:41:49 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-       437 2026-12-12 07:41:49 SYS            INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-       438 2026-12-12 07:41:49 SYS            INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-       439 2026-12-12 07:41:50 SYS            VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle
-       440 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
-       441 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
-       442 2026-12-12 07:41:50 SYS            FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item
-       443 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-       444 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18
-       445 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-       446 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
-       447 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     ALLOWED               19575          1 row(s)
-       448 2026-12-12 07:41:50 SYS            INSPECTION       UPDATE     ALLOWED               14450          1 row(s)
-       449 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert
-       450 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18
-       451 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     ALLOWED               19576          1 row(s)
-       452 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
-       453 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-       454 2026-12-12 07:41:51 SYS            VEHICLE          UPDATE     DENIED     HOLIDAY                   HOLIDAY: statement on vehicle
-       455 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26
-       456 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-       457 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02
-       458 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-       459 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06
-       460 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     ALLOWED               19577          1 row(s)
-       461 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
-       462 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-       463 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     ALLOWED               19578          1 row(s)
-       464 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
-       465 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
-       466 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
+  AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     RECORD_KEY     DETAIL                                                                                                       
+---------- ------------------- -------------- ---------------- ---------- ---------- ---------- -------------- ------------------------------------------------------------                                                 
+       325 2026-12-12 07:41:10 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14                                                                                 
+       326 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       327 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       328 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       329 2026-12-12 07:41:10 PATRICK_ADMIN  VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle                                                                                
+       330 2026-12-12 07:41:10 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
+       331 2026-12-12 07:41:10 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
+       332 2026-12-12 07:41:10 PATRICK_ADMIN  FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item                                                                           
+       333 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       334 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18                                                                                 
+       335 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       336 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17                                                                                 
+       337 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19536          1 row(s)                                                                                                     
+       338 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       UPDATE     ALLOWED               14450          1 row(s)                                                                                                     
+       339 2026-12-12 07:41:11 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert                                                                                  
+       340 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18                                                                                 
+       341 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19537          1 row(s)                                                                                                     
+       342 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
+       343 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19538          1 row(s)                                                                                                     
+       344 2026-12-12 07:41:11 PATRICK_ADMIN  VEHICLE          UPDATE     ALLOWED                              statement on vehicle                                                                                         
+       345 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26                                                                                 
+       346 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
+       347 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02                                                                                 
+       348 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
+       349 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06                                                                                 
+       350 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19539          1 row(s)                                                                                                     
+       351 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17                                                                                 
+       352 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19540          1 row(s)                                                                                                     
+       353 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19541          1 row(s)                                                                                                     
+       354 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
+       355 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
+       356 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
 
 32 rows selected.
 
 
-RESULT     REASON       ATTEMPTS
----------- ---------- ----------
-ALLOWED                       18
-DENIED     HOLIDAY             5
-DENIED     WEEKDAY             9
+RESULT     REASON       ATTEMPTS                                                                                                                                                                                            
+---------- ---------- ----------                                                                                                                                                                                            
+ALLOWED                       21                                                                                                                                                                                            
+DENIED     HOLIDAY             2                                                                                                                                                                                            
+DENIED     WEEKDAY             9                                                                                                                                                                                            
 
 3 rows selected.
 
 ==== Counts after the tests (must be 4815 inspections, 11 alerts) and truekm_pkg status
 
-INSPECTION_ROWS ALERT_ROWS TEST_HOLIDAYS_LEFT
---------------- ---------- ------------------
-           4815         11                  0
+INSPECTION_ROWS ALERT_ROWS TEST_HOLIDAYS_LEFT                                                                                                                                                                               
+--------------- ---------- ------------------                                                                                                                                                                               
+           4815         11                  0                                                                                                                                                                               
 
 1 row selected.
 
 
-OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS
--------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
-TRUEKM_PKG                                                                                                                       PACKAGE                 VALID
-TRUEKM_PKG                                                                                                                       PACKAGE BODY            VALID
-TRUEKM_SECURITY_PKG                                                                                                              PACKAGE                 VALID
-TRUEKM_SECURITY_PKG                                                                                                              PACKAGE BODY            VALID
+OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------                                                            
+TRUEKM_PKG                                                                                                                       PACKAGE                 VALID                                                              
+TRUEKM_PKG                                                                                                                       PACKAGE BODY            VALID                                                              
+TRUEKM_SECURITY_PKG                                                                                                              PACKAGE                 VALID                                                              
+TRUEKM_SECURITY_PKG                                                                                                              PACKAGE BODY            VALID                                                              
 
 4 rows selected.
 

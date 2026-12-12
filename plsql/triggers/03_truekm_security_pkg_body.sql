@@ -1,5 +1,5 @@
 -- Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm – Vehicle Inspection History and Odometer Fraud Detection System
--- Purpose: Package TRUEKM_SECURITY_PKG (body). See the spec for the exact rule.
+-- Purpose: Package TRUEKM_SECURITY_PKG (body). Rule: DENY on weekdays (Mon-Fri) and on dates listed in HOLIDAYS; otherwise ALLOW.
 -- Run as patrick_admin inside c_20251sen120_patrick_tkm_db, after 02_truekm_security_pkg_spec.sql.
 SET ECHO ON SQLBLANKLINES ON
 CREATE OR REPLACE PACKAGE BODY truekm_security_pkg AS
@@ -13,31 +13,24 @@ CREATE OR REPLACE PACKAGE BODY truekm_security_pkg AS
 
   FUNCTION restriction_reason (p_date IN DATE DEFAULT NULL) RETURN VARCHAR2 IS
     v_d     DATE := TRUNC(NVL(p_date, effective_date));
-    v_start DATE := ADD_MONTHS(TRUNC(v_d, 'MM'), 1);
     v_n     NUMBER;
   BEGIN
     IF v_d - TRUNC(v_d, 'IW') < 5 THEN RETURN c_reason_weekday; END IF;   -- Mon=0 .. Fri=4
-    SELECT COUNT(*) INTO v_n FROM holidays
-     WHERE holiday_date = v_d
-        OR holiday_date >= v_start AND holiday_date < ADD_MONTHS(v_start, 1);
+    SELECT COUNT(*) INTO v_n FROM holidays WHERE holiday_date = v_d;      -- only the date itself
     IF v_n > 0 THEN RETURN c_reason_holiday; END IF;
     RETURN NULL;
   END;
 
   FUNCTION restriction_message (p_reason IN VARCHAR2, p_date IN DATE DEFAULT NULL) RETURN VARCHAR2 IS
     v_d     DATE := TRUNC(NVL(p_date, effective_date));
-    v_start DATE := ADD_MONTHS(TRUNC(v_d, 'MM'), 1);
     v_txt   VARCHAR2(100) := TRIM(TO_CHAR(v_d, 'FMDay DD-Mon-YYYY', 'NLS_DATE_LANGUAGE=ENGLISH'));
     v_hol   VARCHAR2(120);
   BEGIN
     IF p_reason = c_reason_weekday THEN
       RETURN 'TrueKm rule: data changes are not allowed on weekdays (' || v_txt || '). Try again on the weekend.';
     ELSIF p_reason = c_reason_holiday THEN
-      SELECT MIN(TO_CHAR(holiday_date,'DD-Mon-YYYY','NLS_DATE_LANGUAGE=ENGLISH') || ' ' || holiday_name) KEEP (DENSE_RANK FIRST ORDER BY holiday_date)
-        INTO v_hol FROM holidays
-       WHERE holiday_date = v_d OR holiday_date >= v_start AND holiday_date < ADD_MONTHS(v_start, 1);
-      RETURN 'TrueKm rule: data changes are not allowed on a public holiday or in the month before one (' || v_txt
-             || '; holiday: ' || v_hol || ').';
+      SELECT MIN(holiday_name) INTO v_hol FROM holidays WHERE holiday_date = v_d;
+      RETURN 'TrueKm rule: data changes are not allowed on public holidays (' || v_txt || ', ' || v_hol || ').';
     END IF;
     RETURN NULL;
   END;
