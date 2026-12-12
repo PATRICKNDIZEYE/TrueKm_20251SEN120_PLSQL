@@ -224,6 +224,31 @@ Answers to the 8 design questions (written with the code): [`plsql/README.md`](p
 
 Run order (from the repository root; the password is typed at run time): `sh plsql/run_phase5.sh`, which runs `plsql/run_all.sql` (00 setup, functions 01–03, package spec 04, body 05, procedure 06, compile proof 07), then `tests/01`–`06`, `plsql/analytics/run_analytics.sql` and the markdown export.
 
+## Phase VI – Advanced programming and auditing (part 1: rule, triggers, audit log)
+
+Status: **part 1 done** (rule, HOLIDAYS, function, triggers, audit log, tests). **SQL Trace/TKPROF: in progress. Security/SQL injection: in progress. Report PDF: in progress.**
+
+**The rule.** Employees cannot INSERT, UPDATE or DELETE on weekdays (Mon–Fri) or on public holidays of the upcoming month. Exact implementation, in `truekm_security_pkg.restriction_reason` ([spec](plsql/triggers/02_truekm_security_pkg_spec.sql), [body](plsql/triggers/03_truekm_security_pkg_body.sql)): for the effective date `d` the reason is `WEEKDAY` if `TRUNC(d) - TRUNC(d,'IW') < 5` (NLS-independent); otherwise `HOLIDAY` if `d` itself is in `HOLIDAYS`, **or** if `HOLIDAYS` has any row in the upcoming month `[ADD_MONTHS(TRUNC(d,'MM'),1), +1 month)`; otherwise `NULL` (allowed). Consequence of reading "holidays of the upcoming month" this way: every weekend day in a month followed by a month with a holiday is denied (e.g. all of December 2026, because of 1–2 Jan 2027). `ADD_MONTHS` makes Dec → Jan (year change) and 31 Jan → 1 Feb work with no special code; `vw_upcoming_month_holidays` lists the upcoming month's holidays.
+
+**Holidays (`HOLIDAYS`, [01_holidays.sql](plsql/triggers/01_holidays.sql)).** Real Rwanda dates, source per row: 25 and 26 Dec 2026 (Christmas, Boxing Day) from the official list <https://www.gov.rw/holidays> (it publishes 2026 only); 1 Jan, 2 Jan (New Year holiday by presidential order) and 1 Feb 2027 (National Heroes' Day) from <https://www.officeholidays.com/countries/rwanda/2027>, a third-party source because gov.rw has no 2027 list yet. **Not seeded (not verified):** Islamic/movable holidays and any substitute day for a weekend holiday. Re-check the 2027 rows against the official list when published. A TEST-only holiday is inserted and rolled back inside the test script, never seeded.
+
+**Audit log.** Phase IV `AUDIT_LOG` is reused. [`00_alter_audit_log.sql`](plsql/triggers/00_alter_audit_log.sql) adds `db_user`, `os_user`, `client_identifier`, `reason`, makes `user_id` nullable (the actor is a database session user, usually without an APP_USER row; it is filled when `APP_USER.username` matches) and allows `CLOCK_ON`/`CLOCK_OFF` operations. `log_attempt` is an `AUTONOMOUS_TRANSACTION` that commits on its own, so a DENIED row survives the rollback of the blocked statement (report Q3). User = `SYS_CONTEXT('USERENV','SESSION_USER')`.
+
+**Triggers** ([`plsql/triggers/`](plsql/triggers/)):
+
+| Trigger | Table | Type | Role |
+|---|---|---|---|
+| `trg_odometer_alert_restrict`, `trg_vehicle_restrict`, `trg_failure_item_restrict`, `trg_app_user_restrict` | those tables | simple, BEFORE INSERT OR UPDATE OR DELETE, statement level | check once per statement; log ALLOWED, or log DENIED and raise ORA-20101 (weekday) / ORA-20102 (holiday) |
+| `trg_inspection_compound` | INSPECTION | **COMPOUND** (before statement, before row, after row, after statement) | decide + deny once per statement; count rows; collect keys; write ONE ALLOWED summary with the keys |
+
+Why compound (report Q2): simple row triggers cannot share state with the statement, so they would re-check and re-log per row (a bulk load = thousands of autonomous commits) and would hit ORA-04091 (mutating table) as soon as they query INSPECTION; the compound trigger collects keys in a collection and logs after the statement. INSPECTION has only the compound trigger (no simple one), so nothing is blocked or logged twice. `truekm_pkg.record_inspection` is blocked through these triggers (tested). The business rules stay in PL/SQL.
+
+**Test clock (report Q7).** `truekm_security_pkg.set_test_clock(date)` / `clear_test_clock` set a session-level override of "today"; they are granted to nobody (owner patrick_admin only) and every call is written to AUDIT_LOG. Phase V tests now need the clock on a safe Saturday: `run_phase5.sh` runs [`tests/phase6_00_clock_for_phase5.sql`](tests/phase6_00_clock_for_phase5.sql) first; the regression `phase6_03` shows all 131 Phase V checks still PASS.
+
+**Tests and evidence** (each spool starts with the PDB name, session user and SYSDATE): [`phase6_01_rule_tests`](tests/phase6_01_rule_tests.sql) (weekday INSERT/UPDATE/DELETE denied, weekend allowed, holiday denied, test-only holiday, audit rows), [`phase6_02_compound_trigger_tests`](tests/phase6_02_compound_trigger_tests.sql), [`phase6_03_phase5_regression`](tests/phase6_03_phase5_regression.sql); outputs `screenshots/phase6_*_output.txt`. Audit queries: [`queries/05_audit_log.sql`](queries/05_audit_log.sql). Data after the tests: INSPECTION 4,815, ODOMETER_ALERT 11 (rolled back); AUDIT_LOG rows are kept as evidence. **Note:** these runs were made as SYS in the PDB with `CURRENT_SCHEMA=patrick_admin`, so the recorded user is `SYS`; the same scripts run as `patrick_admin` record `PATRICK_ADMIN`.
+
+**Run order** (repository root, inside the PDB): `@plsql/triggers/run_all.sql` (00 alter AUDIT_LOG, 01 holidays, 02/03 security package, 04 simple triggers, 05 compound trigger, 06 compile proof), then `tests/phase6_01…03`.
+
 ## Later sections
 
 | Section | Status |
