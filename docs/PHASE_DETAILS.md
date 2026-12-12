@@ -72,7 +72,7 @@ Click the image or the published link for the interactive version.
 
 - **Data dictionary:** [docs/design/data_dictionary.md](../docs/design/data_dictionary.md) (14 tables in 3NF, every column, keys, rules, referential actions, indexes, views).
 - **Normalization:** [docs/design/normalization.md](../docs/design/normalization.md) (UNF → 1NF → 2NF → 3NF with real rows and functional dependencies checked by [scripts/check_fds.py](../scripts/check_fds.py)).
-- **ERD:** final crow's-foot ERD, editable source [docs/design/erd.drawio](../docs/design/erd.drawio) (generated from the live schema by [scripts/make_erd_drawio.py](../scripts/make_erd_drawio.py)), image [docs/design/erd.png](../docs/design/erd.png).
+- **ERD:** final crow's-foot ERD, editable source [docs/design/erd.drawio](../docs/design/erd.drawio) (drawn in draw.io from the live schema), image [docs/design/erd.png](../docs/design/erd.png).
 
 [![TrueKm final ERD](../docs/design/erd.png)](../docs/design/erd.png)
 
@@ -192,7 +192,7 @@ How the data travelled from the DfT source to the buyer's report (eight stages, 
 - **No km/miles unit column.** The published MOT layout has no unit, and before 2022 some readings are kilometres. The 2022–2023 files are read as miles, the dataset card says so, and the staging checks count zero and blank readings (24 blank, kept as `NULL`). The unit therefore cannot be validated per row.
 - **Same-day ordering decision (11 vs 52 alerts).** Two tests of one vehicle on the same date have no order in the anonymised data. Ordering them by `test_id` flags 52 alerts, 43 of them same-day pairs 1–8 miles apart where the id order is arbitrary; keeping the raw-file order gives 11. I chose raw-file order (11) and documented it (confirmed with the project owner).
 - **Emulated Oracle on Apple Silicon.** Oracle XE is an Intel image, so it runs in a colima x86_64 profile on an arm64 Mac. It is slow to start and heavy on memory, EM Express needed its own port (5520), and everything was scripted through `docker --context colima-oracle` so it can be repeated.
-- **ERD tooling.** Graphviz and mermaid-cli were not available and drawing by hand drifts from the real schema, so the Phase II ERD is drawn with matplotlib ([`docs/design/erd.py`](../docs/design/erd.py)) and the final ERD is generated from `dba_tab_columns` / `dba_constraints` into draw.io XML ([`scripts/make_erd_drawio.py`](../scripts/make_erd_drawio.py)).
+- **ERD tooling.** The ERD is drawn in draw.io; the final ERD follows the real column and constraint definitions in `dba_tab_columns` / `dba_constraints`.
 - **Holiday-rule interpretation.** "No changes on weekdays or on public holidays of the upcoming month" was first built as "deny the month before a holiday", which blocked ordinary weekends. It was corrected to the exact rule: deny only on a weekday or on a date that is itself in `HOLIDAYS` (for example Saturday 19 Dec 2026 is allowed, 25 Dec 2026 is denied). `HOLIDAYS` is seeded with the next month's real Rwanda holidays.
 - **Cross-session test clock.** To show the rule on a weekend, the date has to be faked, but `ALTER SYSTEM SET fixed_date` is global and `SYSDATE` cannot be set per session. A session-level test clock in `truekm_security_pkg` (owner only, audited) solved it; the Phase V tests set it to a safe Saturday so they pass on any weekday, and the clock is cleared afterwards. The clock is per session, so the app and other sessions always use the real date.
 
@@ -293,7 +293,7 @@ EM Express tablespace tree with the datafiles of TKM_DATA (`tkm_data01.dbf`), TK
 **Part A – Design and build**
 
 - Final design and justification: [`docs/design/data_dictionary.md`](../docs/design/data_dictionary.md) (Phase IV section: tables, 3NF, keys, column dictionary, referential actions, foreign-key decision table, key updates, indexes, views)
-- Final ERD (Phase IV): [`docs/design/erd.drawio`](../docs/design/erd.drawio) (draw.io; open at app.diagrams.net), generated from the live schema by [`scripts/make_erd_drawio.py`](../scripts/make_erd_drawio.py) (queries `dba_tab_columns` / `dba_constraints` / `dba_cons_columns`, saves [`docs/design/erd_metadata.tsv`](../docs/design/erd_metadata.tsv), and checks all 18 foreign keys with their delete rules and the column counts). `docs/design/erd.png` is the draw.io export of `erd.drawio`; [`erd.py`](../docs/design/erd.py) generates only the Phase II logical ERD.
+- Final ERD (Phase IV): [`docs/design/erd.drawio`](../docs/design/erd.drawio) (draw.io; open at app.diagrams.net), drawn from the live schema (`dba_tab_columns` / `dba_constraints` / `dba_cons_columns`; all 18 foreign keys with their delete rules). `docs/design/erd.png` is the draw.io export of `erd.drawio`.
 - DDL, run as `patrick_admin` in `c_20251sen120_patrick_tkm_db` (tables in `TKM_DATA`, indexes in `TKM_IDX`), in this order:
   1. [`database/ddl/00_drop_all.sql`](../database/ddl/00_drop_all.sql) – drop this project's views and tables (re-runnable build)
   2. [`database/ddl/01_create_tables.sql`](../database/ddl/01_create_tables.sql) – 14 tables, parents first
@@ -396,7 +396,7 @@ Why compound (report Q2): simple row triggers cannot share state with the statem
 
 | Deliverable | Where |
 |---|---|
-| **Report (Q1–Q7 answered with evidence, Q8 left as a placeholder for the student)** | [`docs/phase6_report.pdf`](../docs/phase6_report.pdf), source [`docs/phase6_report.md`](../docs/phase6_report.md), built by [`docs/make_phase6_report.py`](../docs/make_phase6_report.py) (Markdown → HTML → headless Chrome) |
+| **Report (Q1–Q7 answered with evidence, Q8 left as a placeholder for the student)** | [`docs/phase6_report.pdf`](../docs/phase6_report.pdf), source [`docs/phase6_report.md`](../docs/phase6_report.md) |
 | **SQL Trace + TKPROF (Task 5, Q4)** | [`trace/`](../trace/): [`tkm_txn1_tkprof.txt`](../trace/tkm_txn1_tkprof.txt) (buyer read path), [`tkm_txn2_tkprof.txt`](../trace/tkm_txn2_tkprof.txt) (write path, rolled back), [`tkm_parse_contrast_tkprof.txt`](../trace/tkm_parse_contrast_tkprof.txt) (literals vs binds), scripts, and [`trace/README.md`](../trace/README.md) comparing parse/execute/fetch counts and times with what I would change |
 | **Access control (Task 6, Q5)** | [`security/01_roles_users_grants.sql`](../security/01_roles_users_grants.sql) (roles `TRUEKM_INSPECTOR_ROLE`, `TRUEKM_BUYER_ROLE`, `TRUEKM_COMPLIANCE_ROLE`, users `TKM_INSPECTOR`, `TKM_BUYER`), [`02_access_tests.sql`](../security/02_access_tests.sql) (buyer blocked from DML, the package and the test clock; inspector allowed through the package), [`03_inspector_weekday_denial.sql`](../security/03_inspector_weekday_denial.sql) (weekday and holiday denial of `TKM_INSPECTOR`, logged under that name) |
 | **SQL injection (Task 6, Q6)** | [`security/04_search_vehicles.sql`](../security/04_search_vehicles.sql) (`SEARCH_VEHICLES`: binds + `DBMS_ASSERT` + whitelist), [`05_injection_tests.sql`](../security/05_injection_tests.sql) (attacks return no extra rows or an error; the concatenated variant exists only inside an anonymous block, never stored). The Streamlit app uses binds only: [`innovation/db.py:97`](../innovation/db.py) |

@@ -136,7 +136,7 @@ Composite unique rule: (inspection_id, rfr_id, location_id, rfr_type_code, is_da
 
 # Phase IV — Oracle tables (final design)
 
-This section extends the Phase II logical dictionary above (kept unchanged as the history of the design). It describes the tables **as created** by [`database/ddl/`](../../database/ddl/) in the PDB `c_20251sen120_patrick_tkm_db`, schema `patrick_admin`, tables in `TKM_DATA`, indexes in `TKM_IDX`. Final ERD source: [`erd.drawio`](erd.drawio) (draw.io), generated from the live schema by [`../../scripts/make_erd_drawio.py`](../../scripts/make_erd_drawio.py) (metadata in [`erd_metadata.tsv`](erd_metadata.tsv)). [`erd.py`](erd.py) / [`erd.png`](erd.png) remain only the Phase II logical ERD.
+This section extends the Phase II logical dictionary above (kept unchanged as the history of the design). It describes the tables **as created** by [`database/ddl/`](../../database/ddl/) in the PDB `c_20251sen120_patrick_tkm_db`, schema `patrick_admin`, tables in `TKM_DATA`, indexes in `TKM_IDX`. Final ERD source: [`erd.drawio`](erd.drawio) (drawn in draw.io from the live schema); image: [`erd.png`](erd.png).
 
 Constraint names follow the course convention: `pk_<table>`, `fk_<child>_<parent>`, `uq_<table>_<column>`, `ck_<table>_<column>`, indexes `idx_<table>_<column>`, views `vw_<purpose>`. Every NOT NULL is also named `nn_<table>_<column>`, so no `SYS_C…` name exists. Constraint markers in the tables: **PK**, **FK**, **UQ** (unique), **CK** (check).
 
