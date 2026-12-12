@@ -41,6 +41,8 @@ BEGIN
   run_safe('attack 1b: '' OR ''1''=''1'' --',   q'[' OR '1'='1' --]');
   run_safe('attack 2b: UNION all_users',       q'[x' UNION SELECT 1,username,'L',SYSDATE FROM all_users --]');
   run_safe('attack 3: wildcard %',             '%');
+  run_safe('attack 3b: backslash + underscore', 'F\_RD');
+  run_safe('attack 3c: backslash only',        '\');
   run_safe('attack 4: sort=model_name; DROP',  'FORD', 'model_name; DROP TABLE vehicle');
   run_safe('attack 4b: sort subquery',         'FORD', '(SELECT 1 FROM dual)');
   run_safe('attack 4c: sort=password',         'FORD', 'PASSWORD_HASH');
