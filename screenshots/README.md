@@ -61,7 +61,7 @@ Each spool is produced by the run script named in the last column; open the file
 
 ## Phase VII – Innovation
 
-The app screenshots are in [`../innovation/screenshots/`](../innovation/screenshots/) (each shows the PDB name `c_20251sen120_patrick_tkm_db` in the page header): `page1_buyer.png` (history, chart, risk), `page2_inspector.png` (record an inspection), `page3_compliance.png` (review an alert), `page4_audit_log.png` (ALLOWED/DENIED attempts from the real `AUDIT_LOG`).
+The app screenshots are in [`../innovation/screenshots/`](../innovation/screenshots/) (live PDB `c_20251sen120_patrick_tkm_db`; the top bar shows the connection and the change policy): `page0_dashboard.png` (dashboard), `page1_buyer.png` (history, chart, risk), `page2_inspector.png` (record an inspection), `page3_compliance.png` (review an alert), `page4_audit_log.png` (ALLOWED/DENIED attempts from the real `AUDIT_LOG`), `page6_insights.png` (window-function analyses).
 
 ## Phases 0–II (documents, no database output)
 

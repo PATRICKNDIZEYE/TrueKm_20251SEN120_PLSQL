@@ -1,10 +1,10 @@
 # Name: Patrick Ndizeye | Student ID: 20251SEN120 | Group: C | Project: TrueKm
-# Purpose: Phase VII innovation - Streamlit user interface for TrueKm (vehicle report, inspection form, alert review,
-# audit log). Restrained, data-first design: neutral surfaces, one navy accent, status shown by small dots, text colour
-# and thin borders. Every database call lives in db.py (bind variables / callproc only).
-import base64
+# Purpose: TrueKm web application (Streamlit): dashboard, vehicle lookup, inspections, alert review, audit log, insights.
+# Top navigation with a role switcher; panels refresh independently with st.fragment. All database access is in db.py
+# (pooled connections, cached reads, bind variables only); visual building blocks are in ui.py.
 import datetime as dt
-import html
+import os
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -12,340 +12,261 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import db
+import ui
+from ui import AMBER, BODY, FAINT, INK, NAVY, NAVY_SOFT, RED, SLATE, TEAL, TEAL_SOFT, UNIT, WHITE
+from ui import esc, fmt_date, fmt_int, md, miles, status
 
+T0 = time.perf_counter()
 HERE = Path(__file__).resolve().parent
 BRAND = HERE.parent / "assets" / "brand"
-# Palette: neutral surfaces, one accent (navy), status colours used sparingly.
-NAVY, INK, BODY, SLATE, MUTED = "#0B1F3A", "#0F172A", "#475569", "#64748B", "#94A3B8"
-BORDER, SURFACE, WHITE, GRID = "#E2E8F0", "#F8FAFC", "#FFFFFF", "#EEF2F6"
-TEAL, AMBER, RED = "#0F766E", "#B45309", "#B91C1C"
-UNIT = "mi"  # the DfT MOT odometer readings are in miles (TKM_CONFIG MIN/MAX_READING)
 EXAMPLE_VID = "543620007"
-FONT = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+# Screenshot runs only: roll back every write after it is shown, so the demo data does not change. Never set in normal use.
+ROLLBACK_WRITES = os.environ.get("TKM_ROLLBACK_WRITES") == "1"
+
+st.set_page_config(page_title="TrueKm", page_icon=str(BRAND / "favicon.png"), layout="wide",
+                   initial_sidebar_state="collapsed")
+md(ui.CSS)
 
 
-def _brand(name):
-    p = BRAND / name
-    return p if p.exists() else None
-
-
-st.set_page_config(page_title="TrueKm", page_icon=str(_brand("favicon.png") or _brand("truekm_icon.png") or "") or None,
-                   layout="wide", initial_sidebar_state="expanded")
-
-
-@st.cache_data
-def _b64(path):
-    return base64.b64encode(Path(path).read_bytes()).decode()
-
-
-def esc(x):
-    return html.escape("" if x is None else str(x))
-
-
-# ================================================================ CSS
-st.markdown("""
-<style>
-.stApp { background: #FFFFFF; color: #0F172A; }
-#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stAppDeployButton"], [data-testid="stStatusWidget"],
-[data-testid="stToolbar"] { display: none !important; }
-[data-testid="stHeader"] { background: transparent; height: 0; }
-.block-container { max-width: 1200px !important; padding: 24px 40px 48px 40px !important; }
-p, li { font-size: 14px; }
-code { color: #0F172A !important; background: #F1F5F9 !important; border-radius: 4px; font-size: 12.5px !important; padding: 1px 5px !important; }
-
-/* sidebar */
-[data-testid="stSidebar"] { background: #F8FAFC; border-right: 1px solid #E2E8F0; }
-[data-testid="stSidebarHeader"] { padding-bottom: 8px; }
-[data-testid="stSidebarNav"] a { border-radius: 6px; padding: 6px 10px; }
-[data-testid="stSidebarNav"] a span { font-size: 14px; font-weight: 500; color: #475569; }
-[data-testid="stSidebarNav"] a[aria-current="page"] { background: #FFFFFF; box-shadow: inset 2px 0 0 #0B1F3A; border: 1px solid #E2E8F0; }
-[data-testid="stSidebarNav"] a[aria-current="page"] span { color: #0B1F3A; font-weight: 600; }
-.tk-side-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #64748B; margin: 20px 0 6px 0; }
-.tk-side-text { font-size: 13px; color: #0F172A; line-height: 1.5; }
-.tk-side-text small { display: block; color: #64748B; font-size: 12px; }
-
-/* top bar */
-.tk-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 16px 0;
-          border-bottom: 1px solid #E2E8F0; margin-bottom: 24px; }
-.tk-crumb { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #64748B; }
-.tk-crumb img { height: 22px; width: auto; }
-.tk-crumb .prod { color: #0F172A; font-weight: 600; }
-.tk-crumb .sep { color: #CBD5E1; }
-.tk-crumb .cur { color: #0F172A; }
-.tk-status { font-size: 12.5px; color: #64748B; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-.tk-status .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; }
-
-/* dots and status text */
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #94A3B8; flex: none; }
-.dot.ok { background: #16A34A; } .dot.down { background: #B91C1C; }
-.dot.teal { background: #0F766E; } .dot.amber { background: #B45309; } .dot.red { background: #B91C1C; } .dot.slate { background: #94A3B8; }
-.st { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
-.st.teal { color: #0F766E; } .st.amber { color: #B45309; } .st.red { color: #B91C1C; } .st.slate { color: #475569; }
-
-/* page title */
-.tk-h1 { font-size: 26px; font-weight: 600; color: #0F172A; letter-spacing: -0.01em; margin: 0 0 4px 0; line-height: 1.25; }
-.tk-sub { font-size: 14px; color: #475569; margin: 0 0 24px 0; max-width: 760px; line-height: 1.5; }
-.tk-label { font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #64748B; margin: 32px 0 8px 0; }
-.tk-label.first { margin-top: 0; }
-.tk-muted { color: #64748B; font-size: 13px; }
-
-/* KPI stat row */
-.tk-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #E2E8F0; border-radius: 8px;
-            background: #FFFFFF; margin-bottom: 32px; }
-.tk-stat { padding: 16px 20px; border-left: 1px solid #E2E8F0; }
-.tk-stat:first-child { border-left: none; }
-.tk-stat .k { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #64748B; }
-.tk-stat .v { font-size: 24px; font-weight: 600; color: #0F172A; margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.tk-stat .c { font-size: 12px; color: #64748B; margin-top: 2px; }
-
-/* cards and panels */
-.tk-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 20px 24px; }
-.tk-card + .tk-card { margin-top: 16px; }
-.tk-panel { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px 20px; }
-.tk-panel.l-teal { border-left: 3px solid #0F766E; } .tk-panel.l-amber { border-left: 3px solid #B45309; }
-.tk-panel.l-red { border-left: 3px solid #B91C1C; } .tk-panel.l-slate { border-left: 3px solid #94A3B8; }
-.tk-panel .pt { font-size: 15px; font-weight: 600; color: #0F172A; margin: 0 0 4px 0; }
-.tk-panel .pl { font-size: 14px; color: #0F172A; font-variant-numeric: tabular-nums; }
-.tk-panel .pl .sep { color: #CBD5E1; margin: 0 6px; }
-.tk-panel .pm { font-size: 14px; color: #475569; margin-top: 8px; line-height: 1.5; }
-.tk-panel .msg { font-size: 14px; color: #0F172A; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;
-                 padding: 10px 12px; margin: 12px 0; line-height: 1.5; }
-.tk-panel .pl .it { white-space: nowrap; }
-.tk-panel .foot { font-size: 13px; color: #64748B; margin-top: 12px; padding-top: 12px; border-top: 1px solid #F1F5F9; }
-
-/* definition list */
-.tk-dl { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 16px 24px; }
-.tk-dl .k { font-size: 12px; color: #64748B; font-weight: 500; }
-.tk-dl .v { font-size: 15px; color: #0F172A; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-/* vehicle report */
-.tk-report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
-.tk-vtitle { font-size: 22px; font-weight: 600; color: #0F172A; margin: 2px 0 4px 0; letter-spacing: -0.01em; }
-.tk-vmeta { font-size: 14px; color: #475569; font-variant-numeric: tabular-nums; }
-.tk-vmeta .sep { color: #CBD5E1; margin: 0 8px; }
-.tk-verdict { border-left: 4px solid; padding: 2px 0 2px 14px; margin: 20px 0; }
-.tk-verdict.teal { border-color: #0F766E; } .tk-verdict.amber { border-color: #B45309; } .tk-verdict.red { border-color: #B91C1C; }
-.tk-verdict .t { font-size: 15px; font-weight: 600; }
-.tk-verdict.teal .t { color: #0F766E; } .tk-verdict.amber .t { color: #B45309; } .tk-verdict.red .t { color: #B91C1C; }
-.tk-verdict .d { font-size: 14px; color: #475569; margin-top: 2px; line-height: 1.5; }
-.tk-divider { border-top: 1px solid #E2E8F0; margin: 0 -24px; padding: 16px 24px 0 24px; }
-.tk-risk { width: 260px; flex: none; }
-.tk-risk .k { font-size: 12px; color: #64748B; font-weight: 500; }
-.tk-risk .num { font-size: 28px; font-weight: 600; color: #0F172A; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.tk-risk .num small { font-size: 14px; color: #64748B; font-weight: 500; }
-.tk-risk .lvl { font-size: 13px; font-weight: 600; margin-left: 8px; }
-.tk-bar { position: relative; height: 6px; background: #EEF2F6; border-radius: 3px; margin: 10px 0 4px 0; }
-.tk-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
-.tk-bar .tick { position: absolute; top: -3px; width: 1px; height: 12px; background: #94A3B8; }
-.tk-scale { position: relative; height: 16px; font-size: 11px; color: #94A3B8; font-variant-numeric: tabular-nums; }
-.tk-scale span { position: absolute; transform: translateX(-50%); }
-.tk-scale span:first-child { transform: none; } .tk-scale span:last-child { transform: translateX(-100%); }
-
-/* tables */
-.tk-table-wrap { border: 1px solid #E2E8F0; border-radius: 8px; overflow: auto; background: #FFFFFF; }
-.tk-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.tk-table th { position: sticky; top: 0; background: #F8FAFC; color: #64748B; font-size: 11.5px; font-weight: 600; text-transform: uppercase;
-               letter-spacing: .06em; text-align: left; padding: 9px 14px; border-bottom: 1px solid #E2E8F0; white-space: nowrap; z-index: 1; }
-.tk-table th, .tk-table td { border-left: none !important; border-right: none !important; border-top: none; }
-.tk-table { margin: 0 !important; }
-.tk-table-wrap + div, .tk-table-wrap { margin-bottom: 0; }
-.tk-table td { padding: 9px 14px; border-bottom: 1px solid #F1F5F9; color: #0F172A; vertical-align: middle; }
-.tk-table tr:last-child td { border-bottom: none; }
-.tk-table th.num, .tk-table td.num { text-align: right; white-space: nowrap; }
-.tk-table td.nowrap { white-space: nowrap; }
-.tk-table td.sub { color: #64748B; }
-.tk-table td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: #475569; }
-.tk-table.dense td { padding: 7px 14px; font-size: 13px; }
-.neg { color: #B91C1C; } .pos { color: #475569; }
-
-/* empty state */
-.tk-empty { border: 1px solid #E2E8F0; border-radius: 8px; padding: 32px; background: #F8FAFC; }
-.tk-empty .t { font-size: 15px; font-weight: 600; color: #0F172A; margin-bottom: 4px; }
-.tk-empty .d { font-size: 14px; color: #475569; line-height: 1.5; }
-
-/* readings compare (compliance detail) */
-.tk-compare { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid #E2E8F0; border-radius: 8px; margin: 16px 0; }
-.tk-compare > div { padding: 14px 18px; border-left: 1px solid #E2E8F0; }
-.tk-compare > div:first-child { border-left: none; }
-.tk-compare .k { font-size: 12px; color: #64748B; font-weight: 500; }
-.tk-compare .v { font-size: 20px; font-weight: 600; color: #0F172A; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.tk-compare .v.neg { color: #B91C1C; }
-.tk-compare .s { font-size: 12.5px; color: #64748B; margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-/* numbered list (how it works) */
-.tk-steps { counter-reset: step; border: 1px solid #E2E8F0; border-radius: 8px; }
-.tk-step { display: grid; grid-template-columns: 40px 220px 1fr; gap: 16px; padding: 14px 20px; border-top: 1px solid #F1F5F9; align-items: baseline; }
-.tk-step:first-child { border-top: none; }
-.tk-step .n { font-size: 13px; color: #64748B; font-variant-numeric: tabular-nums; font-weight: 600; }
-.tk-step .t { font-size: 14px; color: #0F172A; font-weight: 600; }
-.tk-step .d { font-size: 14px; color: #475569; line-height: 1.5; }
-
-/* widgets */
-.stButton > button, .stFormSubmitButton > button { border-radius: 6px; font-weight: 500; font-size: 14px; min-height: 38px; padding: 0 16px; box-shadow: none; }
-.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primaryFormSubmit"] { background: #0B1F3A; border-color: #0B1F3A; color: #FFFFFF; }
-.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primaryFormSubmit"]:hover { background: #152E52; border-color: #152E52; }
-.stButton > button[kind="secondary"] { background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; }
-.stButton > button[kind="secondary"]:hover { border-color: #0B1F3A; color: #0B1F3A; }
-[class*="st-key-fraud_"] button { background: #B91C1C !important; border-color: #B91C1C !important; color: #FFFFFF !important; }
-[class*="st-key-fraud_"] button:hover { background: #991B1B !important; border-color: #991B1B !important; }
-[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="base-input"] { border-radius: 6px !important; }
-[data-testid="stWidgetLabel"] p { font-size: 13px !important; font-weight: 500; color: #0F172A; }
-[data-testid="stForm"] { border: 1px solid #E2E8F0; border-radius: 8px; padding: 24px; background: #FFFFFF; }
-[data-testid="stExpander"] details { border: 1px solid #E2E8F0; border-radius: 6px; background: #F8FAFC; }
-[data-testid="stExpander"] summary p { font-size: 13px; font-weight: 500; color: #475569; }
-[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 8px; }
-.tk-help { font-size: 12px; color: #64748B; margin: -10px 0 14px 0; line-height: 1.4; }
-.stTabs [data-baseweb="tab-list"] { gap: 24px; border-bottom: 1px solid #E2E8F0; }
-.stTabs [data-baseweb="tab"] { padding: 8px 0; }
-.stTabs [data-baseweb="tab"] p { font-size: 14px; font-weight: 500; }
-.stTabs [data-baseweb="tab-highlight"] { background: #0B1F3A; height: 2px; }
-.stTabs [aria-selected="true"] p { color: #0B1F3A; }
-.tk-foot { color: #94A3B8; font-size: 12px; margin-top: 48px; border-top: 1px solid #E2E8F0; padding-top: 12px; }
-</style>
-""", unsafe_allow_html=True)
-
-
-# ================================================================ helpers
-STATUS_KIND = {"VERIFIED": "teal", "FLAGGED": "amber", "OPEN": "amber", "CLOSED_TYPO": "slate", "CONFIRMED_FRAUD": "red",
-               "ALLOWED": "teal", "DENIED": "red", "WEEKDAY": "red", "HOLIDAY": "amber"}
-LABEL = {"VERIFIED": "Verified", "FLAGGED": "Flagged", "OPEN": "Open", "CLOSED_TYPO": "Closed, data-entry error",
-         "CONFIRMED_FRAUD": "Confirmed fraud", "ALLOWED": "Allowed", "DENIED": "Denied", "WEEKDAY": "Weekday",
-         "HOLIDAY": "Holiday"}
-
-
-def status(text, kind=None):
-    """Status as coloured text with a small dot (no filled pill)."""
-    if text is None or (isinstance(text, float) and pd.isna(text)) or text == "":
-        return '<span class="tk-muted">—</span>'
-    kind = kind or STATUS_KIND.get(str(text), "slate")
-    return f'<span class="st {kind}"><span class="dot {kind}"></span>{esc(LABEL.get(str(text), text))}</span>'
-
-
-pill = status  # older name, kept for compatibility
-
-
-def miles(n, unit=True):
-    if n is None or pd.isna(n):
-        return "—"
-    return f"{int(n):,} {UNIT}" if unit else f"{int(n):,}"
-
-
-def fmt_date(d):
-    return "—" if d is None or pd.isna(d) else pd.Timestamp(d).strftime("%d %b %Y")
-
-
-def page_title(title, sub):
-    st.markdown(f'<div class="tk-h1">{esc(title)}</div><p class="tk-sub">{sub}</p>', unsafe_allow_html=True)
-
-
-def label(text, first=False):
-    st.markdown(f'<div class="tk-label{" first" if first else ""}">{esc(text)}</div>', unsafe_allow_html=True)
-
-
-def helptext(text):
-    st.markdown(f'<div class="tk-help">{text}</div>', unsafe_allow_html=True)
-
-
-def html_table(df, max_height=None, dense=False, cell_class=None):
-    """df holds ready-made HTML cell strings (escape plain values before). Columns starting with '#' are numeric
-    (right-aligned, tabular numerals)."""
-    def cls(c):
-        return "num" if c.startswith("#") else (cell_class or {}).get(c, "")
-    head = "".join(f"<th class='{'num' if c.startswith('#') else ''}'>{c.lstrip('#')}</th>" for c in df.columns)
-    rows = ["<tr>" + "".join(f"<td class='{cls(c)}'>{r[c]}</td>" for c in df.columns) + "</tr>" for _, r in df.iterrows()]
-    style = f"max-height:{max_height}px" if max_height else ""
-    st.markdown(f"<div class='tk-table-wrap' style='{style}'><table class='tk-table{' dense' if dense else ''}'><thead><tr>{head}"
-                f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>", unsafe_allow_html=True)
-
-
-def empty_state(title, text):
-    st.markdown(f'<div class="tk-empty"><div class="t">{esc(title)}</div><div class="d">{text}</div></div>', unsafe_allow_html=True)
-
-
-def error_card(err, title="Something went wrong"):
-    """Clear message instead of a stack trace. ORA-20xxx text is the PL/SQL / trigger business rule."""
+def show_error(err, title=None):
+    """A clear message instead of a stack trace. ORA-20xxx text is the database's business rule."""
     if isinstance(err, db.FriendlyDbError):
-        code = f'<span class="tk-muted"> · ORA-{err.code}</span>' if err.code else ""
+        rule = err.code is not None and 20000 <= err.code <= 20999
+        title = title or ("Business rule" if rule else "Database error")
+        meta = f"ORA-{err.code}" if err.code else ""
         msg = err.message
     else:
-        code, msg = "", "Unexpected error in the application. Please try again."
-    st.markdown(f'<div class="tk-panel l-red"><div class="pt">{esc(title)}{code}</div><div class="pm">{esc(msg)}</div></div>',
-                unsafe_allow_html=True)
+        title, meta, msg = title or "Something went wrong", "", "Unexpected error in the application. Please try again."
+    md(f'<div class="tk-msg"><div class="bar" style="background:{RED}"></div><div><div class="t">{esc(title)}</div>'
+       f'<div class="d">{esc(msg)}</div>{f"<div class=meta>{meta}</div>" if meta else ""}</div></div>')
 
 
-def show_error(err):
-    """Kept for smoke_test_rule.py: business-rule errors (ORA-20xxx) are titled 'Business rule'."""
-    if isinstance(err, db.FriendlyDbError) and err.code and 20000 <= err.code <= 20999:
-        error_card(err, "Business rule")
-    else:
-        error_card(err, "Database error")
+def message(kind, title, text, meta=""):
+    color = {"teal": TEAL, "amber": AMBER, "red": RED, "slate": SLATE}[kind]
+    md(f'<div class="tk-msg"><div class="bar" style="background:{color}"></div><div><div class="t">{title}</div>'
+       f'<div class="d">{text}</div>{f"<div class=meta>{meta}</div>" if meta else ""}</div></div>')
 
 
-def plotly_layout(fig, height):
-    fig.update_layout(height=height, margin=dict(l=8, r=16, t=16, b=8), paper_bgcolor=WHITE, plot_bgcolor=WHITE,
-                      font=dict(family=FONT, color=BODY, size=12),
-                      hoverlabel=dict(bgcolor=WHITE, bordercolor=BORDER, font=dict(family=FONT, color=INK, size=12)),
-                      showlegend=False)
-    fig.update_xaxes(showgrid=False, showline=True, linecolor=BORDER, ticks="", tickfont=dict(color=SLATE, size=11))
-    fig.update_yaxes(showgrid=True, gridcolor=GRID, gridwidth=1, zeroline=False, showline=False, ticks="",
-                     tickfont=dict(color=SLATE, size=11))
-    return fig
+def subbar(title, fetched_at=None, controls=None, on_refresh=None):
+    """Sub-bar under the top bar: page title, filters, 'Last update: N min ago' and a refresh button."""
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="tk_sub"):
+        md(f'<span class="tk-title">{esc(title)}</span>', "content")
+        if controls:
+            controls()
+        ui.spacer()
+        if fetched_at is not None:
+            md(f'<span class="tk-upd"><span class="dot teal"></span>Last update: {ui.ago(fetched_at)}</span>', "content")
+        if on_refresh:
+            st.button("", icon=":material/refresh:", key="tk_refresh", help="Refresh", type="tertiary", on_click=on_refresh)
 
 
-PLOT_CFG = {"displayModeBar": False, "responsive": True}
+def csv_menu(df, name, refresh=None):
+    def menu():
+        if refresh is not None:
+            st.button("Refresh", icon=":material/refresh:", key=f"mr_{name}", on_click=refresh, type="tertiary")
+        st.download_button("Download CSV", df.to_csv(index=False).encode(), file_name=f"truekm_{name}.csv",
+                           mime="text/csv", icon=":material/download:", key=f"dl_{name}", type="tertiary",
+                           on_click="ignore")
+    return menu
 
 
-@st.cache_data(ttl=20, show_spinner=False)
-def cached_status():
-    """(connected, rule reason, day label) for the header status line and the sidebar, refreshed every 20 s."""
-    if not db.ping():
-        return False, None, None
+def vehicle_link(dft_id):
+    return f'<a href="/vehicle?vid={int(dft_id)}" target="_self">{int(dft_id)}</a>'
+
+
+def clear_dashboard():
+    for fn in (db.dashboard_summary, db.alerts_page, db.recent_audit, db.header_status):
+        fn.clear()
+
+
+# ================================================================ Dashboard
+def period_windows(monthly, choice):
+    """(selected months, comparison months or None, label) from the 24 most recent months of data."""
+    last12, prev12 = monthly.tail(12), monthly.head(len(monthly) - 12)
+    if choice == "prev":
+        return prev12, None, "previous 12 months"
+    if choice == "all":
+        return monthly, None, "last 24 months"
+    return last12, prev12, "last 12 months"
+
+
+def page_dashboard():
     try:
-        reason, day = db.rule_status()
-        return True, reason, day
-    except db.FriendlyDbError:
-        return True, "UNKNOWN", None
-
-
-# ================================================================ sidebar, navigation
-connected, rule_reason, rule_day = cached_status()
-logo, icon_img = _brand("truekm_logo.png"), _brand("truekm_icon.png")
-if logo:
-    st.logo(str(logo), size="large", icon_image=str(icon_img or logo))
-
-ROLES = ["Admin", "Buyer", "Inspector", "Compliance officer"]
-
-
-def rule_html():
-    day = f"<small>{esc(rule_day)} · truekm_security_pkg</small>" if rule_day else ""
-    if not connected:
-        return '<div class="tk-side-text"><span class="st red"><span class="dot red"></span>Status unavailable</span><small>Database not reachable</small></div>'
-    if rule_reason is None:
-        return f'<div class="tk-side-text"><span class="st teal"><span class="dot teal"></span>Changes allowed today</span>{day}</div>'
-    if rule_reason in ("WEEKDAY", "HOLIDAY"):
-        why = "weekday" if rule_reason == "WEEKDAY" else "public holiday"
-        return f'<div class="tk-side-text"><span class="st red"><span class="dot red"></span>Changes blocked today ({why})</span>{day}</div>'
-    return '<div class="tk-side-text"><span class="st slate"><span class="dot slate"></span>Rule status unknown</span></div>'
-
-
-def kpi_row():
-    try:
-        k = db.kpis()
+        s = db.dashboard_summary()
     except db.FriendlyDbError as e:
-        error_card(e, "Cannot reach the TrueKm database")
-        st.markdown('<p class="tk-muted">Start Oracle (<code>docker start oracle-xe</code>) and set <code>TKM_DB_PASSWORD</code>, '
-                    'then reload this page.</p>', unsafe_allow_html=True)
-        st.stop()
-    stats = [("Inspections", k["inspections"], "Recorded MOT tests"), ("Vehicles", k["vehicles"], "In the registry"),
-             ("Open alerts", k["open_alerts"], "Awaiting compliance review"),
-             ("Confirmed fraud", k["confirmed_frauds"], "Decided by compliance"),
-             ("Denied today", k["denied_today"], "Blocked change attempts")]
-    st.markdown('<div class="tk-stats">' + "".join(
-        f'<div class="tk-stat"><div class="k">{a}</div><div class="v">{int(n):,}</div><div class="c">{c}</div></div>'
-        for a, n, c in stats) + "</div>", unsafe_allow_html=True)
+        subbar("Dashboard")
+        show_error(e, "Cannot reach the TrueKm database")
+        return
+    m = s["monthly"]
+    rng = {"last": m.tail(12), "prev": m.head(len(m) - 12), "all": m}
+    names = {"last": "Last 12 months", "prev": "Previous 12 months", "all": "Last 24 months"}
+
+    def period_label(k):
+        w = rng[k]
+        return f"{names[k]} ({w['month'].iloc[0]:%b %Y} – {w['month'].iloc[-1]:%b %Y})"
+
+    subbar("Dashboard", s["fetched_at"], on_refresh=clear_dashboard,
+           controls=lambda: st.selectbox("Period", list(names), key="f_period", format_func=period_label, width=330))
+    w, cw, wlabel = period_windows(m, st.session_state.get("f_period", "last"))
+
+    # ---- overview metrics (all from the one summary query)
+    insp = int(w["inspections"].sum())
+    newv = int(w["new_vehicles"].sum())
+    cum_v = m["new_vehicles"].cumsum().loc[: w.index[-1]]
+    flagged_w = int(w["flagged"].sum())
+    alerts_total = s["open_alerts"] + s["closed_alerts"] + s["confirmed_fraud"]
+    decided = s["closed_alerts"] + s["confirmed_fraud"]
+    da = s["daily_audit"]
+    mlabels = [f"{x:%b %Y}" for x in w["month"]]
+    dlabels = [f"{x:%a %d %b}" for x in da["day"]]
+    with ui.panel("overview", "Registry overview", menu=csv_menu(m, "monthly")):
+        ui.metric_row([
+            ui.metric("Inspections", fmt_int(insp), f"{wlabel} · {s['inspections']:,} in total",
+                      ui.bar_strip(w["inspections"], NAVY_SOFT, NAVY, labels=mlabels),
+                      ui.delta(insp, int(cw["inspections"].sum())) if cw is not None and len(cw) else ""),
+            ui.metric("Vehicles", fmt_int(s["vehicles"]), f"+{newv:,} first tested in the {wlabel}",
+                      ui.sparkline(cum_v, NAVY)),
+            ui.metric("Open alerts", fmt_int(s["open_alerts"]), f"{flagged_w} flagged readings in the {wlabel}",
+                      ui.bar_strip(w["flagged"], "#E5C9A8", AMBER, labels=mlabels)),
+            ui.metric("Confirmed fraud", fmt_int(s["confirmed_fraud"]), f"{decided} of {alerts_total} alerts decided",
+                      '<div class="stack">' + ui.stack_bar([(s["confirmed_fraud"], RED, "Confirmed fraud"),
+                                                            (s["closed_alerts"], SLATE, "Closed"),
+                                                            (s["open_alerts"], AMBER, "Open")]) + "</div>"),
+            ui.metric("Denied today", fmt_int(s["denied_today"]), f"of {s['attempts_today']:,} change attempts today",
+                      ui.bar_strip(da["denied"], "#E8B4B4", RED, labels=dlabels)),
+        ])
+
+    left, right = st.columns([1.12, 1], gap="small")
+    with left:
+        inspections_chart(w, cw, wlabel)
+        a, b = st.columns(2, gap="small")
+        with a:
+            outcomes_panel(s["outcomes"], w)
+        with b:
+            activity_panel()
+    with right:
+        alerts_panel(s)
 
 
-# ================================================================ 1. buyer
+@st.fragment
+@ui.timed("fragment chart")
+def inspections_chart(w, cw, wlabel):
+    def tools():
+        st.segmented_control("Chart type", ["line", "bar"], default="line", key="ct_insp", label_visibility="collapsed",
+                             format_func=lambda x: {"line": ":material/show_chart:", "bar": ":material/bar_chart:"}[x])
+    with ui.panel("chart", "Inspections per month", tools=tools, menu=csv_menu(w, "inspections_per_month")):
+        kind = st.session_state.get("ct_insp") or "line"
+        compare = cw is not None and len(cw) == len(w) and st.session_state.get("cmp_prev", True)
+        x = [f"{d:%b %Y}" for d in w["month"]]
+        fig = go.Figure()
+        series = [("Inspections", w["inspections"].tolist(), NAVY, [f"{d:%b %Y}" for d in w["month"]])]
+        if compare:
+            series.append(("Previous period", cw["inspections"].tolist(), FAINT, [f"{d:%b %Y}" for d in cw["month"]]))
+        for name, y, color, real in series:
+            hov = "%{customdata}<br>" + name + ": <b>%{y:,}</b><extra></extra>"
+            if kind == "bar":
+                fig.add_trace(go.Bar(x=x, y=y, name=name, marker=dict(color=color, cornerradius=3),
+                                     customdata=real, hovertemplate=hov))
+            else:
+                fig.add_trace(go.Scatter(x=x, y=y, name=name, mode="lines+markers", customdata=real, hovertemplate=hov,
+                                         line=dict(color=color, width=2, dash="dot" if name != "Inspections" else None),
+                                         marker=dict(size=6, color=color, line=dict(color=WHITE, width=1.5))))
+        ui.plot_style(fig, 300, legend=True).update_layout(barmode="group", bargap=.35, bargroupgap=.12,
+                                                         hovermode="x unified")
+        fig.update_xaxes(type="category", tickangle=0, nticks=12)
+        fig.update_yaxes(rangemode="tozero")
+        st.plotly_chart(fig, config=ui.PLOT_CFG, key="dash_chart")
+        if cw is not None and len(cw) == len(w):
+            st.toggle("Vs. previous period", value=True, key="cmp_prev")
+
+
+def outcomes_panel(outcomes, w):
+    years = {str(y) for y in w["month"].dt.year.unique()}
+    o = outcomes[outcomes["year"].isin(years)].groupby(["code", "name"], as_index=False)["tests"].sum()
+    o = o.sort_values("tests", ascending=False)
+    colors = {"P": TEAL, "PRS": TEAL_SOFT, "F": AMBER, "ABR": SLATE}
+    total = int(o["tests"].sum()) or 1
+    with ui.panel("outcomes", "Test outcomes", menu=csv_menu(o, "test_outcomes")):
+        rows = "".join(f'<div class="row"><span><i class="tk-sq" style="background:{colors.get(r.code, SLATE)}"></i>'
+                       f'{esc(r.name)}</span><span class="n">{int(r.tests):,}</span>'
+                       f'<span class="p">{r.tests / total * 100:.1f}%</span></div>' for r in o.itertuples())
+        md(ui.stack_bar([(int(r.tests), colors.get(r.code, SLATE), r.name) for r in o.itertuples()], thick=True)
+           + f'<div class="tk-list">{rows}</div>')
+
+
+@st.fragment
+@ui.timed("fragment activity")
+def activity_panel():
+    try:
+        a = db.recent_audit(6)
+    except db.FriendlyDbError as e:
+        show_error(e)
+        return
+    with ui.panel("activity", "Recent activity", menu=csv_menu(a, "recent_activity", db.recent_audit.clear)):
+        if a.empty:
+            ui.empty("No activity yet")
+            return
+        rows = []
+        for r in a.itertuples():
+            kind = "red" if r.result == "DENIED" else "teal"
+            what = f"{ui.OPERATION.get(r.operation, r.operation)} · {str(r.table_name).lower().replace('_', ' ')}"
+            why = f" · {ui.LABEL.get(r.reason, r.reason).lower()}" if isinstance(r.reason, str) else ""
+            rows.append(f'<div class="row"><span class="dot {kind}"></span><div><div class="a">{esc(what)}</div>'
+                        f'<div class="b">{esc(r.username)} · {ui.LABEL[r.result]}{esc(why)}</div></div>'
+                        f'<div class="r">#{int(r.audit_id)}<br>{fmt_date(r.action_date, "%d %b %H:%M")}</div></div>')
+        md(f'<div class="tk-act">{"".join(rows)}</div>')
+
+
+def alerts_panel(s):
+    with ui.panel("alerts", "Odometer alerts"):
+        total = s["open_alerts"] + s["closed_alerts"] + s["confirmed_fraud"]
+        share = (lambda n: f"{n / total * 100:.0f}%" if total else "0%")
+        cells = [ui.metric("Open", fmt_int(s["open_alerts"]), f"{share(s['open_alerts'])} · awaiting review"),
+                 ui.metric("Closed", fmt_int(s["closed_alerts"]), f"{share(s['closed_alerts'])} · data-entry error"),
+                 ui.metric("Confirmed fraud", fmt_int(s["confirmed_fraud"]), f"{share(s['confirmed_fraud'])} · rolled back")]
+        ui.metric_row(cells)
+        md(ui.stack_bar([(s["open_alerts"], AMBER, "Open"), (s["closed_alerts"], SLATE, "Closed"),
+                         (s["confirmed_fraud"], RED, "Confirmed fraud")], thick=True)
+           + f'<div class="tk-legend" style="margin-top:8px"><span><i class="sq" style="background:{AMBER}"></i>Open</span>'
+             f'<span><i class="sq" style="background:{SLATE}"></i>Closed</span>'
+             f'<span><i class="sq" style="background:{RED}"></i>Confirmed fraud</span></div>')
+        recent_alerts_table()
+
+
+@st.fragment
+@ui.timed("fragment alerts table")
+def recent_alerts_table():
+    md('<div class="tk-pt" style="margin-top:6px">Recent alerts</div>')
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        tab = ui.segmented("dash_alerts", ["All", "Open", "Closed", "Fraud"], "All")
+        ui.spacer()
+        q = ui.search("dash_alerts", "Search vehicle or make")
+    page, size = ui.pager("dash_alerts", (tab, q))
+    try:
+        df, total = db.alerts_page(db.ALERT_STATUS.get(tab), q, page, size)
+        if df.empty and total == 0 and page > 1:
+            page = 1
+            df, total = db.alerts_page(db.ALERT_STATUS.get(tab), q, 1, size)
+    except db.FriendlyDbError as e:
+        show_error(e)
+        return
+    if df.empty:
+        ui.empty("No alerts match", '<div>Try another filter or search.</div>')
+    else:
+        out = pd.DataFrame({
+            "Vehicle": [f'{vehicle_link(r.dft_vehicle_id)}<span class="s2">{esc(ui.make(r.make_name))} '
+                        f'{esc(ui.make(r.model_name))}</span>' for r in df.itertuples()],
+            "Flagged on": df["flagged_date"].map(fmt_date),
+            f"#Previous ({UNIT})": df["prev_reading"].map(lambda x: miles(x, False)),
+            f"#New ({UNIT})": df["flagged_reading"].map(lambda x: miles(x, False)),
+            f"#Drop ({UNIT})": df["drop_mi"].map(lambda x: f"<span class='neg'>−{int(x):,}</span>"),
+            "Status": df["status"].map(status),
+        })
+        ui.html_table(out, cell_class={"Flagged on": "nowrap sub"}, dense=True)
+    ui.pager_bar("dash_alerts", total, page, size)
+
+
+# ================================================================ Vehicle lookup
 def verdict_of(hist):
     """(kind, headline, explanation) from the alert statuses in the report."""
     alerts = set(hist["alert_status"].dropna())
@@ -362,39 +283,24 @@ def verdict_of(hist):
     if "OPEN" in alerts:
         return "amber", "Rollback suspected — under compliance review", \
             ("A reading lower than an earlier one was recorded." if not when else when.strip()) + \
-            " The alert is open and has not yet been decided."
+            " The alert is open and has not been decided yet."
     return "teal", "Mileage verified", "Every recorded reading is at least as high as the one before it. No unresolved rollback signs."
 
 
-def risk_html(score, level):
-    """Score as a number plus a thin 0–100 bar with ticks at the MEDIUM (20) and HIGH (50) thresholds."""
-    kind = "red" if level == "HIGH" else "amber" if level == "MEDIUM" else "teal"
-    color = {"red": RED, "amber": AMBER, "teal": TEAL}[kind]
-    pct = max(0, min(100, int(score)))
-    return (f'<div class="tk-risk"><div class="k">Rollback risk</div>'
-            f'<div class="num">{pct}<small> / 100</small><span class="lvl" style="color:{color}">{esc(str(level).title())}</span></div>'
-            f'<div class="tk-bar"><div class="fill" style="width:{pct}%;background:{color}"></div>'
-            f'<div class="tick" style="left:20%"></div><div class="tick" style="left:50%"></div></div>'
-            f'<div class="tk-scale"><span style="left:0">0</span><span style="left:20%">20</span><span style="left:50%">50</span>'
-            f'<span style="left:100%">100</span></div>'
-            f'<div class="tk-muted" style="font-size:12px;margin-top:4px">25 per open alert, 50 per confirmed fraud. '
-            f'Medium from 20, high from 50.</div></div>')
-
-
-def mileage_chart(hist):
+def mileage_chart(hist, height=300):
     d = hist.dropna(subset=["odometer_reading"]).copy()
     d["test_date"] = pd.to_datetime(d["test_date"])
     d["drop"] = d["previous_reading"] - d["odometer_reading"]
     d["hover"] = [
         f"<b>{fmt_date(r.test_date)}</b><br>Inspection {int(r.inspection_id)} · {esc(r.test_type_name)}<br>"
-        f"Reading {miles(r.odometer_reading)}<br>Status {esc(LABEL.get(r.inspection_status, r.inspection_status))}"
+        f"Reading {miles(r.odometer_reading)}<br>Status {esc(ui.LABEL.get(r.inspection_status, r.inspection_status))}"
         + (f"<br>Drop −{int(r.drop):,} {UNIT} from {miles(r.previous_reading)}"
            if r.inspection_status == "FLAGGED" and pd.notna(r.drop) else "")
         for r in d.itertuples()]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=d["test_date"], y=d["odometer_reading"], mode="lines+markers",
+    fig.add_trace(go.Scatter(x=d["test_date"], y=d["odometer_reading"], mode="lines+markers", name="Recorded reading",
                              line=dict(color=NAVY, width=2), marker=dict(size=8, color=NAVY, line=dict(color=WHITE, width=2)),
-                             hovertext=d["hover"], hoverinfo="text", name="Reading"))
+                             hovertext=d["hover"], hoverinfo="text"))
     fl = d[d["inspection_status"] == "FLAGGED"]
     if not fl.empty:
         fraud = fl["alert_status"].eq("CONFIRMED_FRAUD")
@@ -406,10 +312,24 @@ def mileage_chart(hist):
                 c = RED if f else AMBER
                 fig.add_annotation(x=r.test_date, y=r.odometer_reading, text=f"−{int(r.drop):,} {UNIT}", showarrow=True,
                                    arrowhead=0, arrowwidth=1, arrowcolor=c, ax=-56, ay=-34, xanchor="right",
-                                   font=dict(color=c, size=12, family=FONT), bgcolor=WHITE)
-    fig.update_yaxes(tickformat=",", rangemode="tozero", title=None)
-    fig.update_xaxes(title=None)
-    return plotly_layout(fig, 320)
+                                   font=dict(color=c, size=12, family=ui.FONT), bgcolor=WHITE)
+    ui.plot_style(fig, height, legend=True)
+    fig.update_yaxes(rangemode="tozero")
+    return fig
+
+
+def risk_html(score, level):
+    kind = "red" if level == "HIGH" else "amber" if level == "MEDIUM" else "teal"
+    color = {"red": RED, "amber": AMBER, "teal": TEAL}[kind]
+    pct = max(0, min(100, int(score)))
+    return (f'<div class="tk-risk"><div class="num">{pct}<small> / 100</small>'
+            f'<span class="lvl" style="color:{color}">{esc(str(level).title())}</span></div>'
+            f'<div class="tk-bar"><div class="fill" style="width:{pct}%;background:{color}"></div>'
+            f'<div class="tick" style="left:20%"></div><div class="tick" style="left:50%"></div></div>'
+            f'<div class="tk-scale"><span style="left:0">0</span><span style="left:20%">20</span><span style="left:50%">50</span>'
+            f'<span style="left:100%">100</span></div>'
+            f'<div class="tk-muted" style="font-size:12px;margin-top:8px;line-height:1.5">25 points per open alert, 50 per '
+            f'confirmed fraud. Medium from 20, high from 50.</div></div>')
 
 
 def history_table(hist):
@@ -427,164 +347,98 @@ def history_table(hist):
         "Alert": [(f"#{int(a)} · " + status(s)) if pd.notna(a) else '<span class="tk-muted">—</span>'
                   for a, s in zip(h["alert_id"], h["alert_status"])],
     })
-    html_table(out, cell_class={"Date": "nowrap"})
+    ui.html_table(out, cell_class={"Date": "nowrap"})
 
 
-def page_buyer():
-    page_title("Check a vehicle", "Enter a vehicle ID to see its inspection history and verified mileage. This page is read-only.")
-    if "buyer_search" not in st.session_state:
-        st.session_state["buyer_search"] = st.query_params.get("vid", "")
-    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
-    vid_text = c1.text_input("Vehicle ID", key="buyer_search", placeholder=f"DfT or TrueKm vehicle ID, e.g. {EXAMPLE_VID}")
-    c2.button("Search", type="primary", key="buyer_go", width="stretch")
-    vid_text = (vid_text or "").strip()
+def page_vehicle():
+    if "q_vehicle" not in st.session_state:
+        st.session_state["q_vehicle"] = st.query_params.get("vid", "")
+
+    def controls():
+        st.text_input("Vehicle ID", key="q_vehicle", placeholder="DfT or TrueKm vehicle ID", label_visibility="collapsed",
+                      icon=":material/search:", width=300)
+        st.button("Check vehicle", type="primary", key="veh_go")
+    subbar("Vehicle lookup", controls=controls)
+    vid_text = (st.session_state.get("q_vehicle") or "").strip()
     if not vid_text:
-        st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
-        empty_state("No vehicle selected",
-                    "Enter the vehicle ID from the seller's documents or the MOT certificate. The report shows every recorded "
-                    f"odometer reading, any rollback alert and its review status. Example: <code>{EXAMPLE_VID}</code>.")
-        st.markdown('<div style="height:12px"></div>', unsafe_allow_html=True)
-        if st.button(f"Open example report ({EXAMPLE_VID})", key="buyer_try"):
-            st.session_state["buyer_search"] = EXAMPLE_VID
-            st.rerun()
+        with ui.panel("veh_empty", "Check a vehicle"):
+            md('<div class="tk-muted" style="font-size:13.5px;line-height:1.6;max-width:720px">Enter the vehicle ID from the '
+               'MOT certificate or the seller\'s documents. The report shows every recorded odometer reading, any rollback '
+               'alert and its review status.</div>')
+            if st.button(f"Open example report ({EXAMPLE_VID})", key="veh_example"):
+                st.session_state["q_vehicle"] = EXAMPLE_VID
+                st.rerun()
         return
     if not vid_text.isdigit() or len(vid_text) > 12:
-        st.markdown(f'<div class="tk-panel l-amber"><div class="pt">Invalid vehicle ID</div><div class="pm">A vehicle ID is a whole '
-                    f'number, for example <code>{EXAMPLE_VID}</code>.</div></div>', unsafe_allow_html=True)
+        message("amber", "Invalid vehicle ID", f"A vehicle ID is a whole number, for example {EXAMPLE_VID}.")
         return
     try:
-        found = db.resolve_vehicle(int(vid_text))
-        if not found:
-            empty_state(f"No vehicle with ID {vid_text}", "Check the number, or use the DfT vehicle ID printed on the MOT certificate.")
-            return
-        vid, how = found
-        hist, score, level, last = db.vehicle_report(vid)
-        info = db.vehicle_info(vid)
+        rep = db.vehicle_lookup(int(vid_text))
     except db.FriendlyDbError as e:
         show_error(e)
         return
+    if rep is None:
+        message("slate", f"No vehicle with ID {esc(vid_text)}",
+                "Check the number, or use the DfT vehicle ID printed on the MOT certificate.")
+        return
+    info, hist = rep["info"], rep["history"]
     kind, vtext, vexplain = verdict_of(hist)
-    r = info.iloc[0] if not info.empty else None
-    title = f"{r['make_name']} {r['model_name']}".title() if r is not None else f"Vehicle {vid}"
-    meta = [f"Vehicle ID {esc(vid_text)}", f"TrueKm ID {vid}"]
-    if r is not None:
-        meta += [f"First use {fmt_date(r['first_use_date'])}", esc(str(r["fuel_type_name"]).title())]
+    color = {"teal": TEAL, "amber": AMBER, "red": RED}[kind]
+    title = ui.make(f"{info['make_name']} {info['model_name']}")
+    meta = [f"Vehicle ID {int(info['dft_vehicle_id'])}", f"TrueKm ID {int(info['vehicle_id'])}",
+            f"First use {fmt_date(info['first_use_date'])}", esc(str(info["fuel_type_name"] or "—").title())]
     n_flag = int(hist["inspection_status"].eq("FLAGGED").sum())
     n_open = int(hist["alert_status"].eq("OPEN").sum())
     n_fraud = int(hist["alert_status"].eq("CONFIRMED_FRAUD").sum())
-    dl = [("Inspections", f"{len(hist)}"), ("Flagged readings", f"{n_flag}"), ("Open alerts", f"{n_open}"),
-          ("Confirmed fraud", f"{n_fraud}"), ("Last valid reading", miles(last))]
-    st.markdown(
-        f'<div class="tk-label">Vehicle report</div><div class="tk-card"><div class="tk-report-head"><div>'
-        f'<div class="tk-vtitle">{esc(title)}</div><div class="tk-vmeta">{"<span class=sep>·</span>".join(meta)}</div>'
-        f'<div class="tk-verdict {kind}"><div class="t">{esc(vtext)}</div><div class="d">{esc(vexplain)}</div></div>'
-        f'</div>{risk_html(score, level)}</div>'
-        f'<div class="tk-divider"><div class="tk-dl" style="--cols:5">'
-        + "".join(f'<div><div class="k">{k}</div><div class="v">{esc(v)}</div></div>' for k, v in dl)
-        + '</div></div></div>', unsafe_allow_html=True)
-    label("Odometer readings")
-    with st.container(border=True):
-        st.plotly_chart(mileage_chart(hist), config=PLOT_CFG, key="mileage")
-        st.markdown(f'<div class="tk-muted" style="font-size:12px;display:flex;gap:20px;padding:0 0 4px 8px">'
-                    f'<span class="st slate"><span class="dot" style="background:{NAVY}"></span>Recorded reading ({UNIT})</span>'
-                    f'<span class="st slate"><span class="dot amber"></span>Flagged: lower than the previous valid reading</span>'
-                    f'</div>', unsafe_allow_html=True)
-    label("Inspection history")
-    history_table(hist)
 
-
-# ================================================================ 2. inspector
-def next_monday(d):
-    return d + dt.timedelta(days=(7 - d.weekday()) % 7 or 7)
-
-
-def page_inspector():
-    page_title("Record an inspection",
-               "Submits the reading through <code>truekm_pkg.record_inspection</code>. The database sets the status "
-               "(Verified or Flagged) and the change policy decides whether the write is allowed today.")
-    try:
-        types, outcomes = db.lookups()
-        inspectors = db.users("INSPECTOR")
-    except db.FriendlyDbError as e:
-        show_error(e)
-        return
-    if inspectors.empty:
-        empty_state("No active inspector", "Add an active INSPECTOR user in APP_USER to record inspections.")
-        return
-    tnames = dict(zip(types["test_type_code"], types["test_type_name"]))
-    onames = dict(zip(outcomes["test_outcome_code"], outcomes["outcome_name"]))
-    unames = dict(zip(inspectors["user_id"], inspectors["username"]))
-    left, right = st.columns([1.35, 1], gap="large")
+    left, right = st.columns([2.3, 1], gap="small")
     with left:
-        with st.form("record_form", border=True):
-            st.markdown('<div class="tk-label first" style="margin-bottom:16px">Inspection details</div>', unsafe_allow_html=True)
-            a, b = st.columns(2, gap="medium")
-            with a:
-                vid_in = st.text_input("Vehicle ID", value=EXAMPLE_VID, placeholder=f"e.g. {EXAMPLE_VID}")
-                helptext("DfT or TrueKm vehicle ID, digits only.")
-            with b:
-                tdate = st.date_input("Test date", value=dt.date.today(), max_value=dt.date.today(), format="DD/MM/YYYY")
-                helptext("Cannot be in the future.")
-            c, d = st.columns(2, gap="medium")
-            with c:
-                tlist = list(tnames)
-                ttype = st.selectbox("Test type", tlist, index=tlist.index("NT") if "NT" in tlist else 0,
-                                     format_func=lambda x: f"{tnames[x]} ({x})")
-                helptext("MOT test category.")
-            with d:
-                olist = list(onames)
-                outc = st.selectbox("Outcome", olist, index=olist.index("P") if "P" in olist else 0,
-                                    format_func=lambda x: f"{onames[x]} ({x})")
-                helptext("Result of the test.")
-            e, f = st.columns(2, gap="medium")
-            with e:
-                reading = st.number_input(f"Odometer reading ({UNIT})", min_value=0, max_value=999999, value=5000, step=100)
-                helptext("0 to 999,999. A value below the last valid reading is flagged.")
-            with f:
-                tclass = st.number_input("Test class", min_value=1, max_value=99, value=4, step=1)
-                helptext("MOT class, e.g. 4 for cars and light vans.")
-            g, h = st.columns(2, gap="medium")
-            with g:
-                postcode = st.text_input("Postcode area", value="AB", max_chars=2)
-                helptext("One or two letters, e.g. AB, B, SW.")
-            with h:
-                who = st.selectbox("Recorded by", list(unames), format_func=lambda x: unames[x])
-                helptext("Active inspector account.")
-            with st.expander("Presentation options", expanded=False):
-                rehearse = st.toggle("Rehearsal: roll back after showing the result (nothing is kept)", value=False)
-                simulate = st.toggle(f"Simulate a weekday (test clock set to {next_monday(dt.date.today()):%a %d %b})", value=False)
-                st.markdown('<div class="tk-help" style="margin:0">The weekday simulation sets the session test clock of '
-                            '<code>truekm_security_pkg</code> for this one call only.</div>', unsafe_allow_html=True)
-            go_btn = st.form_submit_button("Record inspection", type="primary")
+        with ui.panel("veh_report", "Vehicle report", menu=csv_menu(hist, f"vehicle_{int(info['dft_vehicle_id'])}")):
+            md(f'<div class="tk-vtitle">{esc(title)}</div><div class="tk-vmeta">{"<span class=sep>·</span>".join(meta)}</div>'
+               f'<div class="tk-verdict {kind}"><div class="bar" style="background:{color}"></div><div>'
+               f'<div class="t">{esc(vtext)}</div><div class="d">{esc(vexplain)}</div></div></div>')
+            ui.metric_row([ui.metric("Inspections", f"{len(hist)}"),
+                           ui.metric("Flagged readings", f"{n_flag}"),
+                           ui.metric("Open alerts", f"{n_open}"),
+                           ui.metric("Confirmed fraud", f"{n_fraud}"),
+                           ui.metric("Last valid reading", miles(rep["last"]))], "margin-top:10px")
     with right:
-        if go_btn:
-            st.session_state["insp_result"] = submit_inspection(vid_in, ttype, outc, tdate, tclass, reading, postcode, who,
-                                                                rehearse, simulate)
-        res = st.session_state.get("insp_result")
-        st.markdown('<div class="tk-label first">Result</div>', unsafe_allow_html=True)
-        if res is None:
-            empty_state("No inspection submitted yet",
-                        "The outcome appears here after you submit the form. A reading lower than the vehicle's last valid "
-                        "reading is recorded as Flagged and opens an odometer alert for compliance review.")
-        else:
-            render_inspection_result(res)
+        with ui.panel("veh_risk", "Rollback risk"):
+            md(risk_html(rep["score"], rep["level"]))
+            last_test = hist["test_date"].max() if not hist.empty else None
+            md('<div class="tk-kv" style="--n:2;margin-top:6px;padding-top:12px;border-top:1px solid #F0F1F3">' + "".join(
+                f'<div><div class="k">{k}</div><div class="v">{esc(v)}</div></div>' for k, v in
+                [("Last inspection", fmt_date(last_test)), ("Readings checked", f"{int(hist['odometer_reading'].notna().sum())}"),
+                 ("Open alerts", f"{n_open}"), ("Confirmed fraud", f"{n_fraud}")]) + "</div>")
+    with ui.panel("veh_chart", "Odometer readings"):
+        st.plotly_chart(mileage_chart(hist), config=ui.PLOT_CFG, key="mileage")
+    with ui.panel("veh_hist", "Inspection history"):
+        history_table(hist)
 
 
-def submit_inspection(vid_in, ttype, outc, tdate, tclass, reading, postcode, who, rehearse, simulate):
+# ================================================================ Inspections
+def db_today():
+    """The database's own date (the change policy uses it); falls back to the local date."""
+    try:
+        return db.header_status()["today"]
+    except db.FriendlyDbError:
+        return dt.date.today()
+
+
+def submit_inspection(vid_in, ttype, outc, tdate, tclass, reading, postcode, who):
     vid_in, postcode = (vid_in or "").strip(), (postcode or "").strip().upper()
     if not vid_in.isdigit():
         return {"kind": "invalid", "msg": f"Vehicle ID must be a whole number, e.g. {EXAMPLE_VID}."}
     if not (postcode.isalpha() and 1 <= len(postcode) <= 2):
         return {"kind": "invalid", "msg": "Postcode area must be one or two letters, e.g. AB."}
     try:
-        found = db.resolve_vehicle(int(vid_in))
+        found = db.vehicle_lookup(int(vid_in))
         if not found:
             return {"kind": "invalid", "msg": f"No vehicle with ID {vid_in}."}
-        clock = next_monday(dt.date.today()) if simulate else None
-        iid, stat, alert = db.record_inspection(found[0], ttype, outc, tdate, int(tclass), int(reading), postcode, int(who),
-                                                commit=not rehearse, clock=clock)
+        iid, stat, alert = db.record_inspection(int(found["info"]["vehicle_id"]), ttype, outc, tdate, int(tclass), int(reading), postcode, int(who),
+                                                commit=not ROLLBACK_WRITES)
         return {"kind": "ok", "iid": iid, "status": stat, "alert": alert, "reading": int(reading), "vid": vid_in,
-                "rehearse": rehearse}
+                "at": dt.datetime.now()}
     except db.FriendlyDbError as e:
         if e.code in (20101, 20102):
             try:
@@ -596,424 +450,514 @@ def submit_inspection(vid_in, ttype, outc, tdate, tclass, reading, postcode, who
         return {"kind": "error", "err": e}
 
 
+def policy_text(msg):
+    """'TrueKm rule: data changes are not allowed on weekdays (...). Try again ...' -> the sentence a user needs."""
+    text = msg.split(":", 1)[1].strip() if msg.lower().startswith("truekm rule:") else msg
+    return text[:1].upper() + text[1:]
+
+
 def render_inspection_result(res):
-    if res["kind"] == "invalid":
-        st.markdown(f'<div class="tk-panel l-amber"><div class="pt">Check the form</div><div class="pm">{esc(res["msg"])}</div></div>',
-                    unsafe_allow_html=True)
+    if res is None:
+        ui.empty("No inspection submitted yet",
+                 '<div style="max-width:380px;margin:0 auto;line-height:1.5">The result appears here. A reading lower than '
+                 'the last valid reading is recorded as Flagged and opens an odometer alert.</div>')
+    elif res["kind"] == "invalid":
+        message("amber", "Check the form", esc(res["msg"]))
     elif res["kind"] == "error":
         show_error(res["err"])
     elif res["kind"] == "denied":
-        aud = (f'Logged to audit trail as entry <b>#{res["audit_id"]}</b> (result: Denied).' if res["audit_id"]
-               else "Logged to the audit trail (result: Denied).")
-        st.markdown(f'<div class="tk-panel l-red"><div class="pt">Change blocked by policy</div>'
-                    f'<div class="pm">The database refused the write. Nothing was saved.</div>'
-                    f'<div class="msg">ORA-{res["code"]}: {esc(res["msg"])}</div>'
-                    f'<div class="pm" style="margin-top:0">{aud}</div></div>', unsafe_allow_html=True)
+        aud = f"Audit entry #{res['audit_id']}" if res["audit_id"] else "Logged to the audit trail"
+        message("red", "Change blocked by policy", esc(policy_text(res["msg"])) + " Nothing was saved.",
+                f"{aud} · ORA-{res['code']}")
     else:
         flagged = res["status"] == "FLAGGED"
-        kind = "amber" if flagged else "teal"
-        line = ["Recorded", f"Inspection #{res['iid']}", f"Status: {status(res['status'])}"]
-        dl = [("Vehicle", res["vid"]), ("Reading", miles(res["reading"]))]
+        kv = [("Vehicle", res["vid"]), ("Reading", miles(res["reading"]))]
         if flagged and res["alert"]:
             aid, _ast, prev, pdate = res["alert"]
-            line[-1] = f"Status: {status('FLAGGED')} <span class='st amber'>(alert #{int(aid)})</span>"
-            dl += [("Previous valid reading", miles(prev)), ("Previous reading date", fmt_date(pdate)),
-                   ("Drop", f"−{int(prev) - res['reading']:,} {UNIT}"), ("Alert", f"#{int(aid)} · open")]
-        expl = ("The reading is lower than the last valid reading, so the trigger flagged it and opened an odometer alert "
-                "for compliance review." if flagged else "The reading is consistent with the vehicle's history.")
-        foot = ("Rehearsal: the transaction was rolled back after the result was read. Nothing was kept." if res["rehearse"]
-                else "Committed. The vehicle report and the totals now include this inspection.")
-        st.markdown(f'<div class="tk-panel l-{kind}"><div class="pt">Recorded<span class="tk-muted" style="font-weight:400;margin:0 6px">·</span>Inspection #{res["iid"]}</div>'
-                    f'<div class="pl">{line[-1]}</div><div class="pm">{expl}</div><div class="tk-dl" style="--cols:2;margin-top:16px">'
-                    + "".join(f'<div><div class="k">{k}</div><div class="v">{esc(v)}</div></div>' for k, v in dl)
-                    + f'</div><div class="foot">{foot}</div></div>', unsafe_allow_html=True)
+            kv += [("Previous valid reading", miles(prev)), ("Previous reading date", fmt_date(pdate)),
+                   ("Drop", f"−{int(prev) - res['reading']:,} {UNIT}"), ("Alert", f"#{int(aid)} · Open")]
+        text = ("The reading is lower than the last valid reading, so it was flagged and an odometer alert was opened "
+                "for review." if flagged else "The reading is consistent with the vehicle's history.")
+        message("amber" if flagged else "teal", f"Inspection #{res['iid']} recorded · {status(res['status'])}", text,
+                f"Saved {res['at']:%H:%M:%S}" if not ROLLBACK_WRITES else "")
+        md('<div class="tk-kv" style="--n:2;margin-top:14px">' + "".join(
+            f'<div><div class="k">{k}</div><div class="v">{esc(v)}</div></div>' for k, v in kv) + "</div>")
 
 
-# ================================================================ 3. compliance
-def alerts_table(df, decided=None):
-    decided = decided or {}
-    out = pd.DataFrame({
-        "#Alert": df["alert_id"].map(lambda x: f"{int(x)}"),
-        "#Vehicle": df["vehicle_id"].map(lambda x: f"{int(x)}"),
-        "Raised": df["created_at"].map(fmt_date),
-        f"#Previous ({UNIT})": df["prev_reading"].map(lambda x: miles(x, unit=False)),
-        "Previous date": df["prev_date"].map(fmt_date),
-        f"#New ({UNIT})": df["flagged_reading"].map(lambda x: miles(x, unit=False)),
-        "New date": df["flagged_date"].map(fmt_date),
-        f"#Drop ({UNIT})": df["drop_km"].map(lambda x: f"<span class='neg'>−{int(x):,}</span>"),
-        "Status": [status(decided.get(int(a), s)) + (" <span class='tk-muted'>(rehearsal)</span>" if int(a) in decided else "")
-                   for a, s in zip(df["alert_id"], df["status"])],
-    })
-    html_table(out, cell_class={"Raised": "nowrap", "Previous date": "nowrap sub", "New date": "nowrap sub"})
-
-
-def alert_detail(r, off, rehearse, decided):
-    aid = int(r.alert_id)
-    st.markdown(
-        f'<div class="pl" style="font-size:15px;font-weight:600;color:#0F172A">Alert #{aid}'
-        f'<span class="tk-muted" style="font-weight:400"> · vehicle {int(r.vehicle_id)} · raised {fmt_date(r.created_at)}</span></div>'
-        f'<div class="tk-compare">'
-        f'<div><div class="k">Previous valid reading</div><div class="v">{miles(r.prev_reading)}</div>'
-        f'<div class="s">{fmt_date(r.prev_date)} · inspection {int(r.prev_inspection)}</div></div>'
-        f'<div><div class="k">New reading</div><div class="v">{miles(r.flagged_reading)}</div>'
-        f'<div class="s">{fmt_date(r.flagged_date)} · inspection {int(r.flagged_inspection)}</div></div>'
-        f'<div><div class="k">Drop</div><div class="v neg">−{int(r.drop_km):,} {UNIT}</div>'
-        f'<div class="s">{(r.drop_km / r.prev_reading * 100 if r.prev_reading else 0):.1f}% of the previous reading</div></div>'
-        f'</div>', unsafe_allow_html=True)
-    if aid in decided:
-        d = decided[aid]
-        k = "red" if d == "CONFIRMED_FRAUD" else "slate"
-        st.markdown(f'<div class="tk-panel l-{k}"><div class="pl">Decision recorded<span class="sep">·</span>Alert #{aid}'
-                    f'<span class="sep">·</span>New status: {status(d)}</div><div class="foot" style="border:none;padding-top:0;'
-                    f'margin-top:6px">Rehearsal: the decision ran through <code>truekm_pkg.review_alert</code> and was rolled back.'
-                    f'</div></div>', unsafe_allow_html=True)
-        return
-    st.markdown('<div class="tk-muted" style="margin-bottom:12px">Close the alert if the lower reading was a data-entry '
-                'error, or confirm it as odometer fraud. The decision is recorded with your user ID.</div>',
-                unsafe_allow_html=True)
-    b1, b2, _ = st.columns([1.3, 1, 2])
-    typo = b1.button("Close as data-entry error", key=f"typo_{aid}", width="stretch")
-    fraud = b2.button("Confirm fraud", key=f"fraud_{aid}", type="primary", width="stretch")
-    if typo or fraud:
-        decision = "CLOSED_TYPO" if typo else "CONFIRMED_FRAUD"
-        try:
-            res = db.review_alert(aid, decision, int(off), commit=not rehearse)
-            if rehearse:
-                decided[aid] = res
-            st.session_state["last_decision"] = (aid, res, rehearse)
-            st.rerun()
-        except db.FriendlyDbError as e:
-            show_error(e)
-
-
-def page_compliance():
-    page_title("Review odometer alerts",
-               "Each alert pairs a flagged reading with the higher valid reading before it. Decisions are recorded through "
-               "<code>truekm_pkg.review_alert</code>.")
+def policy_note():
+    """The change policy the database applies to this form today."""
     try:
-        officers = db.users("COMPLIANCE_OFFICER")
-        oa = db.open_alerts()
+        h = db.header_status()
+    except db.FriendlyDbError:
+        return
+    if h["reason"] is None:
+        text = (f'<span class="st teal"><span class="dot teal"></span>Writes allowed</span> on {esc(h["day"])}. '
+                "The database blocks changes on weekdays and public holidays.")
+    else:
+        why = "a weekday" if h["reason"] == "WEEKDAY" else "a public holiday"
+        text = (f'<span class="st red"><span class="dot red"></span>Writes blocked</span>: {esc(h["day"])} is {why}. '
+                "The database will refuse the inspection and log the attempt.")
+    md(f'<div class="tk-foot-note" style="margin-top:6px">{text}</div>')
+
+
+def page_inspections():
+    subbar("Inspections")
+    try:
+        types, outcomes, users = db.form_options()
     except db.FriendlyDbError as e:
         show_error(e)
         return
-    if officers.empty:
-        empty_state("No active compliance officer", "Add an active COMPLIANCE_OFFICER user in APP_USER.")
+    inspectors = users[users["role"] == "INSPECTOR"]
+    tnames = dict(zip(types["test_type_code"], types["test_type_name"]))
+    onames = dict(zip(outcomes["test_outcome_code"], outcomes["outcome_name"]))
+    unames = dict(zip(inspectors["user_id"], inspectors["username"]))
+    left, right = st.columns([1.25, 1], gap="small")
+    with left:
+        with ui.panel("insp_form", "Record inspection"):
+            if not unames:
+                ui.empty("No active inspector", "Add an active inspector account to record inspections.")
+                return
+            with st.form("record_form", border=False):
+                a, b = st.columns(2, gap="medium")
+                vid_in = a.text_input("Vehicle ID", value=EXAMPLE_VID, help="DfT or TrueKm vehicle ID, digits only.")
+                today = db_today()
+                tdate = b.date_input("Test date", value=today, max_value=today, format="DD/MM/YYYY")
+                c, d = st.columns(2, gap="medium")
+                tlist, olist = list(tnames), list(onames)
+                ttype = c.selectbox("Test type", tlist, index=tlist.index("NT") if "NT" in tlist else 0,
+                                    format_func=lambda x: f"{tnames[x]} ({x})")
+                outc = d.selectbox("Outcome", olist, index=olist.index("P") if "P" in olist else 0,
+                                   format_func=lambda x: f"{onames[x]} ({x})")
+                e, f = st.columns(2, gap="medium")
+                reading = e.number_input(f"Odometer reading ({UNIT})", min_value=0, max_value=999999, value=5000, step=100,
+                                         help="A value below the last valid reading is flagged.")
+                tclass = f.number_input("Test class", min_value=1, max_value=99, value=4, step=1,
+                                        help="MOT class, e.g. 4 for cars and light vans.")
+                g, h = st.columns(2, gap="medium")
+                postcode = g.text_input("Postcode area", value="AB", max_chars=2, help="One or two letters, e.g. AB.")
+                who = h.selectbox("Recorded by", list(unames), format_func=lambda x: unames[x])
+                go_btn = st.form_submit_button("Record inspection", type="primary")
+            policy_note()
+    with right:
+        if go_btn:
+            st.session_state["insp_result"] = submit_inspection(vid_in, ttype, outc, tdate, tclass, reading, postcode, who)
+        with ui.panel("insp_result", "Result"):
+            render_inspection_result(st.session_state.get("insp_result"))
+        latest_inspections_panel()
+
+
+@st.fragment
+@ui.timed("fragment latest inspections")
+def latest_inspections_panel():
+    try:
+        li = db.latest_inspections(6)
+    except db.FriendlyDbError as e:
+        show_error(e)
         return
-    decided = st.session_state.setdefault("decisions", {})
+    with ui.panel("insp_latest", "Latest inspections", menu=csv_menu(li, "latest_inspections", db.latest_inspections.clear)):
+        out = pd.DataFrame({
+            "#Inspection": li["inspection_id"].map(lambda x: f"{int(x)}"),
+            "Date": li["test_date"].map(fmt_date),
+            "Vehicle": [f"{vehicle_link(v)}<span class='s2'>{esc(ui.make(mk))}</span>"
+                        for v, mk in zip(li["dft_vehicle_id"], li["make_name"])],
+            f"#Reading ({UNIT})": li["odometer_reading"].map(lambda x: miles(x, False)),
+            "Status": li["status"].map(status),
+        })
+        ui.html_table(out, cell_class={"Date": "nowrap sub"}, dense=True)
+
+
+# ================================================================ Alerts (review)
+def page_alerts():
+    try:
+        _t, _o, users = db.form_options()
+        s = db.dashboard_summary()
+    except db.FriendlyDbError as e:
+        subbar("Alerts")
+        show_error(e)
+        return
+    officers = users[users["role"] == "COMPLIANCE_OFFICER"]
     onames = dict(zip(officers["user_id"], officers["username"]))
-    t1, _t2 = st.columns([1, 2])
-    off = t1.selectbox("Reviewing as", list(onames), format_func=lambda x: onames[x])
-    rehearse = bool(st.session_state.get("cmp_rehearse", False))
-    last = st.session_state.get("last_decision")
-    if last and not last[2]:
-        st.markdown(f'<div class="tk-panel l-{"red" if last[1] == "CONFIRMED_FRAUD" else "slate"}" style="margin:8px 0 16px 0">'
-                    f'<div class="pl">Decision saved<span class="sep">·</span>Alert #{last[0]}<span class="sep">·</span>'
-                    f'New status: {status(last[1])}</div></div>', unsafe_allow_html=True)
-    tab_open, tab_typo, tab_fraud = st.tabs([f"Open ({len(oa)})", "Closed as data-entry error", "Confirmed fraud"])
-    with tab_open:
-        if oa.empty:
-            empty_state("No open alerts", "New alerts appear here when an inspection is flagged.")
-        else:
-            alerts_table(oa, decided)
-            label("Alert detail")
-            ids = [int(x) for x in oa["alert_id"]]
-            rows = {int(r.alert_id): r for r in oa.itertuples()}
-            sel = st.selectbox("Select an alert", ids, key="cmp_sel",
-                               format_func=lambda a: f"Alert #{a} · vehicle {int(rows[a].vehicle_id)} · "
-                                                     f"−{int(rows[a].drop_km):,} {UNIT}")
-            with st.container(border=True):
-                alert_detail(rows[sel], off, rehearse, decided)
-    for tab, stat in ((tab_typo, "CLOSED_TYPO"), (tab_fraud, "CONFIRMED_FRAUD")):
-        with tab:
+
+    def controls():
+        md('<span class="tk-small" style="margin-left:8px">Reviewing as</span>', "content")
+        st.selectbox("Reviewing as", list(onames), key="f_officer", format_func=lambda x: onames[x], width=200)
+    subbar("Alerts", s["fetched_at"], controls=controls if onames else None, on_refresh=clear_dashboard)
+    if not onames:
+        message("slate", "No active compliance officer", "Add an active compliance officer account to review alerts.")
+        return
+    total = s["open_alerts"] + s["closed_alerts"] + s["confirmed_fraud"]
+    with ui.panel("al_summary", "Alert status"):
+        ui.metric_row([ui.metric("All alerts", fmt_int(total), f"{s['flagged']} flagged readings"),
+                       ui.metric("Open", fmt_int(s["open_alerts"]), "awaiting review"),
+                       ui.metric("Closed", fmt_int(s["closed_alerts"]), "data-entry error"),
+                       ui.metric("Confirmed fraud", fmt_int(s["confirmed_fraud"]), "odometer rolled back")])
+        md(ui.stack_bar([(s["open_alerts"], AMBER, "Open"), (s["closed_alerts"], SLATE, "Closed"),
+                         (s["confirmed_fraud"], RED, "Confirmed fraud")], thick=True))
+    review_workspace(st.session_state.get("f_officer", list(onames)[0]))
+
+
+@st.fragment
+@ui.timed("fragment review")
+def review_workspace(officer):
+    left, right = st.columns([1.35, 1], gap="small")
+    with left:
+        with ui.panel("al_queue", "Alert queue"):
+            with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                tab = ui.segmented("al_queue", ["All", "Open", "Closed", "Fraud"], "Open")
+                ui.spacer()
+                q = ui.search("al_queue", "Search vehicle or make")
+            page, size = ui.pager("al_queue", (tab, q))
             try:
-                df = db.alerts_by_status(stat)
+                df, total = db.alerts_page(db.ALERT_STATUS.get(tab), q, page, size)
             except db.FriendlyDbError as e:
                 show_error(e)
-                continue
+                return
+            sel = None
             if df.empty:
-                empty_state("No alerts", f"Alerts decided as “{LABEL[stat]}” are listed here.")
+                ui.empty("No alerts", "<div>Alerts appear here when an inspection is flagged.</div>")
             else:
-                alerts_table(df)
-    st.markdown('<div style="height:24px"></div>', unsafe_allow_html=True)
-    with st.expander("Presentation options", expanded=False):
-        st.toggle("Rehearsal: roll back each decision (nothing is kept)", value=False, key="cmp_rehearse")
+                view = pd.DataFrame({
+                    "Alert": df["alert_id"].astype(int), "Vehicle": df["dft_vehicle_id"].astype(int).astype(str),
+                    "Make / model": (df["make_name"] + " " + df["model_name"]).map(ui.make),
+                    "Flagged on": pd.to_datetime(df["flagged_date"]).dt.date,
+                    f"Previous ({UNIT})": df["prev_reading"].astype(int), f"New ({UNIT})": df["flagged_reading"].astype(int),
+                    f"Drop ({UNIT})": -df["drop_mi"].astype(int), "Status": df["status"].map(ui.LABEL)})
+                colors = {"Open": AMBER, "Closed": BODY, "Confirmed fraud": RED}
+                styled = view.style.map(lambda v: f"color: {colors.get(v, INK)}; font-weight: 500", subset=["Status"]) \
+                    .map(lambda v: f"color: {RED}", subset=[f"Drop ({UNIT})"])
+                ev = st.dataframe(styled, hide_index=True, on_select="rerun", selection_mode="single-row", key="al_df",
+                                  row_height=38, height=38 * (len(view) + 1) + 1, column_config={
+                                      "Alert": st.column_config.NumberColumn(format="%d", width="small"),
+                                      "Flagged on": st.column_config.DateColumn(format="DD MMM YYYY"),
+                                      f"Previous ({UNIT})": st.column_config.NumberColumn(format="localized"),
+                                      f"New ({UNIT})": st.column_config.NumberColumn(format="localized"),
+                                      f"Drop ({UNIT})": st.column_config.NumberColumn(format="localized")})
+                rows = ev.selection.rows if ev is not None else []
+                sel = df.iloc[rows[0] if rows else 0]
+                md('<div class="tk-small">Select a row to review it.</div>')
+            ui.pager_bar("al_queue", total, page, size)
+    with right:
+        with ui.panel("al_detail", "Alert detail"):
+            if sel is None:
+                ui.empty("Nothing selected")
+            else:
+                alert_detail(sel, officer)
 
 
-# ================================================================ 4. audit
-def page_audit():
-    page_title("Audit log",
-               "Every change attempt on the protected tables, written by the database triggers with the result and the reason.")
+def alert_detail(r, officer):
+    aid = int(r["alert_id"])
+    md(f'<div class="tk-vtitle" style="font-size:17px">Alert #{aid} · {esc(ui.make(r["make_name"] + " " + r["model_name"]))}</div>'
+       f'<div class="tk-vmeta">Vehicle {vehicle_link(r["dft_vehicle_id"])}<span class="sep">·</span>raised '
+       f'{fmt_date(r["created_at"])}<span class="sep">·</span>{status(r["status"])}</div>')
+    pct = r["drop_mi"] / r["prev_reading"] * 100 if r["prev_reading"] else 0
+    md(f'<div class="tk-cmp" style="margin-top:12px">'
+       f'<div><div class="k">Previous valid reading</div><div class="v">{miles(r["prev_reading"])}</div>'
+       f'<div class="s">{fmt_date(r["prev_date"])} · #{int(r["prev_inspection"])}</div></div>'
+       f'<div><div class="k">New reading</div><div class="v">{miles(r["flagged_reading"])}</div>'
+       f'<div class="s">{fmt_date(r["flagged_date"])} · #{int(r["flagged_inspection"])}</div></div>'
+       f'<div><div class="k">Drop</div><div class="v neg">−{int(r["drop_mi"]):,} {UNIT}</div>'
+       f'<div class="s">{pct:.1f}% of the previous reading</div></div></div>')
     try:
-        log = db.audit_log(5000)
+        rep = db.vehicle_lookup(int(r["dft_vehicle_id"]))
+        if rep is not None:
+            st.plotly_chart(mileage_chart(rep["history"], height=210).update_layout(showlegend=False),
+                            config=ui.PLOT_CFG, key=f"al_chart_{aid}")
+    except db.FriendlyDbError:
+        pass
+    last = st.session_state.get("last_decision")
+    if last and last[0] == aid:
+        k = "red" if last[1] == "CONFIRMED_FRAUD" else "slate"
+        message(k, f"Decision recorded · {status(last[1])}", f"Alert #{aid} was reviewed by {esc(last[2])}.")
+    elif r["status"] == "OPEN":
+        md('<div class="tk-small" style="white-space:normal">Close the alert if the lower reading was a data-entry error, '
+           'or confirm it as odometer fraud. The decision is recorded with your user ID.</div>')
+        with st.container(horizontal=True, gap="small"):
+            typo = st.button("Close as data-entry error", key=f"typo_{aid}")
+            fraud = st.button("Confirm fraud", key=f"fraud_{aid}", type="primary")
+        if typo or fraud:
+            decision = "CLOSED_TYPO" if typo else "CONFIRMED_FRAUD"
+            try:
+                res = db.review_alert(aid, decision, int(officer), commit=not ROLLBACK_WRITES)
+                names = dict(zip(*db.form_options()[2][["user_id", "username"]].T.values))
+                st.session_state["last_decision"] = (aid, res, names.get(int(officer), str(officer)))
+                st.rerun(scope="fragment")
+            except db.FriendlyDbError as e:
+                if e.code in (20101, 20102):
+                    aud = db.latest_denial("ODOMETER_ALERT")
+                    meta = f"Audit entry #{int(aud.iloc[0]['audit_id'])} · ORA-{e.code}" if not aud.empty else f"ORA-{e.code}"
+                    message("red", "Change blocked by policy", esc(policy_text(e.message)) + " Nothing was saved.", meta)
+                else:
+                    show_error(e)
+
+
+# ================================================================ Audit
+AUDIT_RESULTS = {"All": None, "Allowed": "ALLOWED", "Denied": "DENIED"}
+
+
+def page_audit():
+    subbar("Audit", on_refresh=lambda: [f.clear() for f in (db.audit_page, db.audit_by_day,
+                                                                                db.audit_filter_options)])
+    audit_workspace()
+
+
+@st.fragment
+@ui.timed("fragment audit")
+def audit_workspace():
+    ss = st.session_state
+    try:
+        tables, ops, users = db.audit_filter_options()
     except db.FriendlyDbError as e:
         show_error(e)
         return
-    if log.empty:
-        empty_state("The audit log is empty", "Record an inspection or review an alert to create the first entries.")
+    filt = dict(result=AUDIT_RESULTS.get(ss.get("seg_audit") or "All"), table=ss.get("f_audit_table"),
+                operation=ss.get("f_audit_op"), user=ss.get("f_audit_user"), search=ss.get("q_audit") or "")
+    try:
+        byday = db.audit_by_day(**filt)
+    except db.FriendlyDbError as e:
+        show_error(e)
         return
-    log["username"] = log["username"].fillna("unknown")
-    f1, f2, f3, f4 = st.columns([2, 2, 2, 1], vertical_alignment="bottom")
-    res_f = f1.multiselect("Result", ["ALLOWED", "DENIED"], placeholder="All results", format_func=lambda x: LABEL[x])
-    tab_f = f2.multiselect("Table", sorted(log["table_name"].dropna().unique()), placeholder="All tables")
-    usr_f = f3.multiselect("User", sorted(log["username"].unique()), placeholder="All users")
-    f4.button("Refresh", width="stretch", key="audit_refresh")
-    v = log
-    if res_f:
-        v = v[v["result"].isin(res_f)]
-    if tab_f:
-        v = v[v["table_name"].isin(tab_f)]
-    if usr_f:
-        v = v[v["username"].isin(usr_f)]
-    if v.empty:
-        empty_state("No entries match these filters", "Clear a filter to see more attempts.")
-        return
-    n_all, n_den = len(v), int((v["result"] == "DENIED").sum())
-    stats = [("Attempts", f"{n_all:,}", INK), ("Allowed", f"{n_all - n_den:,}", INK), ("Denied", f"{n_den:,}", RED),
-             ("Denied share", f"{n_den / n_all * 100:.1f}%", INK)]
-    with st.container(border=True):
-        st.markdown('<div class="tk-dl" style="--cols:4;padding:4px 8px 12px 8px;border-bottom:1px solid #F1F5F9;margin-bottom:12px">'
-                    + "".join(f'<div><div class="k">{k}</div><div class="v" style="font-size:20px;font-weight:600;color:{c}">{v}</div></div>'
-                              for k, v, c in stats) + '</div>', unsafe_allow_html=True)
-        v2 = v.assign(d=pd.to_datetime(v["action_date"]).dt.normalize())
-        byd = v2.groupby(["d", "result"]).size().unstack(fill_value=0).reindex(columns=["ALLOWED", "DENIED"], fill_value=0).sort_index()
-        days = [x.strftime("%a %d %b") for x in byd.index]
-        st.markdown('<div style="display:flex;justify-content:space-between;padding:4px 8px 0 8px">'
-                    '<span style="font-size:13px;font-weight:600;color:#0F172A">Allowed vs denied by day</span>'
-                    f'<span class="tk-muted" style="font-size:12px;display:flex;gap:16px">'
-                    f'<span class="st slate"><span class="dot" style="background:{MUTED}"></span>Allowed</span>'
-                    f'<span class="st slate"><span class="dot red"></span>Denied</span></span></div>', unsafe_allow_html=True)
-        fig = go.Figure([go.Bar(x=days, y=byd[c], name=LABEL[c], marker_color=MUTED if c == "ALLOWED" else RED,
-                                marker_line=dict(color=WHITE, width=1),
-                                hovertemplate="%{x}: %{y:,} " + LABEL[c].lower() + "<extra></extra>") for c in byd.columns])
-        plotly_layout(fig, 200).update_layout(barmode="group", bargap=.6, bargroupgap=.1)
-        fig.update_xaxes(type="category")
-        fig.update_yaxes(tickformat=",d")
-        st.plotly_chart(fig, config=PLOT_CFG, key="byday")
-    shown = v.head(300)
-    label(f"Entries · showing {len(shown):,} of {len(v):,}")
-    out = pd.DataFrame({
-        "Timestamp": pd.to_datetime(shown["action_date"]).dt.strftime("%Y-%m-%d %H:%M:%S"),
-        "User": shown["username"].map(esc),
-        "Table": shown["table_name"].map(esc),
-        "Operation": shown["operation"].map(esc),
-        "Result": shown["result"].map(status),
-        "Reason": shown["reason"].map(lambda x: esc(LABEL.get(x, x)) if isinstance(x, str) else "—"),
-        "Detail": shown["detail"].map(lambda x: esc(x) if isinstance(x, str) else "—"),
-        "#Entry": shown["audit_id"].map(lambda x: f"{int(x)}"),
-    }).reset_index(drop=True)
-    html_table(out, max_height=560, dense=True,
-               cell_class={"Timestamp": "nowrap mono", "Table": "mono", "Operation": "nowrap", "Detail": "sub"})
+    n_ok, n_den = int(byday["allowed"].sum()), int(byday["denied"].sum())
+    n_all = n_ok + n_den
+    left, right = st.columns([1, 1.5], gap="small")
+    with left:
+        with ui.panel("au_sum", "Change attempts"):
+            ui.metric_row([ui.metric("Attempts", fmt_int(n_all), "matching the filters"),
+                           ui.metric("Allowed", fmt_int(n_ok), f"{(n_ok / n_all * 100 if n_all else 0):.1f}%"),
+                           ui.metric("Denied", fmt_int(n_den), f"{(n_den / n_all * 100 if n_all else 0):.1f}%")])
+            md(ui.stack_bar([(n_ok, TEAL, "Allowed"), (n_den, RED, "Denied")], thick=True)
+               + f'<div class="tk-legend" style="margin-top:8px"><span><i class="sq" style="background:{TEAL}"></i>Allowed</span>'
+                 f'<span><i class="sq" style="background:{RED}"></i>Denied</span></div>')
+    with right:
+        with ui.panel("au_chart", "Attempts by day", menu=csv_menu(byday, "attempts_by_day")):
+            days = [pd.Timestamp(x).strftime("%a %d %b") for x in byday["day"]]
+            fig = go.Figure([go.Bar(x=days, y=byday["allowed"], name="Allowed", marker=dict(color=TEAL, cornerradius=3),
+                                    hovertemplate="%{x}<br>Allowed: <b>%{y:,}</b><extra></extra>"),
+                             go.Bar(x=days, y=byday["denied"], name="Denied", marker=dict(color=RED, cornerradius=3),
+                                    hovertemplate="%{x}<br>Denied: <b>%{y:,}</b><extra></extra>")])
+            ui.plot_style(fig, 150, legend=True).update_layout(barmode="group", bargap=.55, bargroupgap=.1,
+                                                              legend=dict(y=1.12, yanchor="bottom", x=1, xanchor="right"),
+                                                              margin=dict(t=28))
+            fig.update_xaxes(type="category")
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="au_fig")
+
+    with ui.panel("au_log", "Audit log"):
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            ui.segmented("audit", list(AUDIT_RESULTS), "All")
+            ui.spacer()
+            st.selectbox("Table", tables, index=None, placeholder="All tables", key="f_audit_table", width=170,
+                         format_func=lambda x: x.replace("_", " ").title())
+            st.selectbox("Operation", ops, index=None, placeholder="All operations", key="f_audit_op", width=170,
+                         format_func=lambda x: ui.OPERATION.get(x, x))
+            st.selectbox("User", users, index=None, placeholder="All users", key="f_audit_user", width=170)
+            ui.search("audit", "Search key, detail or entry")
+        page, size = ui.pager("audit", tuple(filt.values()), default_size=25)
+        try:
+            log_df, total = db.audit_page(page=page, size=size, **filt)
+        except db.FriendlyDbError as e:
+            show_error(e)
+            return
+        if log_df.empty:
+            ui.empty("No entries match these filters", "<div>Clear a filter to see more attempts.</div>")
+        else:
+            out = pd.DataFrame({
+                "#Entry": log_df["audit_id"].map(lambda x: f"{int(x)}"),
+                "Timestamp": pd.to_datetime(log_df["action_date"]).dt.strftime("%d %b %Y %H:%M:%S"),
+                "User": log_df["username"].fillna("unknown").map(esc),
+                "Table": log_df["table_name"].map(lambda x: esc(str(x).replace("_", " ").title())),
+                "Operation": log_df["operation"].map(lambda x: esc(ui.OPERATION.get(x, x))),
+                "Result": log_df["result"].map(status),
+                "Reason": log_df["reason"].map(lambda x: esc(ui.LABEL.get(x, x)) if isinstance(x, str) else "—"),
+                "Record": log_df["record_key"].map(lambda x: esc(x) if isinstance(x, str) else "—"),
+                "Detail": log_df["detail"].map(lambda x: esc(x) if isinstance(x, str) else "—"),
+            })
+            ui.html_table(out, dense=True, cell_class={"Timestamp": "nowrap sub", "Record": "mono", "Detail": "sub"})
+        ui.pager_bar("audit", total, page, size, sizes=(25, 50, 100))
 
 
-# ================================================================ 5. about
-def page_about():
-    page_title("How it works", "From the open MOT dataset to a verified mileage report. Business rules live in the database; "
-                               "this application only calls them.")
-    steps = [("Source data", "Anonymised MOT test results published by the Department for Transport (data.gov.uk)."),
-             ("Oracle 21c pluggable database", "Staging, cleaning and loading into a normalised (3NF) schema in "
-                                               f"<code>{db.PDB_NAME}</code>."),
-             ("truekm_pkg", "PL/SQL package: <code>record_inspection</code>, <code>review_alert</code>, "
-                            "<code>vehicle_history_report</code>, <code>rollback_risk_score</code>."),
-             ("Triggers and change policy", "Flag a reading lower than the last valid one and open an alert; deny changes on "
-                                            "weekdays and public holidays (<code>truekm_security_pkg</code>)."),
-             ("Audit trail", "Every attempt, allowed or denied, is written to <code>AUDIT_LOG</code> with the user, table, "
-                             "operation and reason."),
-             ("This application", "Streamlit and python-oracledb. Bind variables and procedure calls only; commit after "
-                                  "success, roll back on any error.")]
-    label("Request path", first=True)
-    st.markdown('<div class="tk-steps">' + "".join(
-        f'<div class="tk-step"><div class="n">{i:02d}</div><div class="t">{esc(t)}</div><div class="d">{d}</div></div>'
-        for i, (t, d) in enumerate(steps, 1)) + "</div>", unsafe_allow_html=True)
-    label("Data pipeline")
-    img = HERE.parent / "docs" / "pipeline" / "data_pipeline.png"
-    if img.exists():
-        st.markdown(f'<div class="tk-card" style="padding:16px"><img src="data:image/png;base64,{_b64(img)}" '
-                    f'alt="TrueKm data pipeline" style="width:100%;height:auto;display:block"></div>', unsafe_allow_html=True)
-    else:
-        empty_state("Pipeline diagram not found", "Expected docs/pipeline/data_pipeline.png.")
-    label("Status conventions")
-    st.markdown(f'<div class="tk-card"><div class="tk-dl" style="--cols:3">'
-                f'<div><div class="v">{status("VERIFIED")}</div><div class="k">Reading consistent with history; change allowed</div></div>'
-                f'<div><div class="v">{status("FLAGGED")}</div><div class="k">Lower than the previous valid reading; alert open</div></div>'
-                f'<div><div class="v">{status("CONFIRMED_FRAUD")}</div><div class="k">Fraud confirmed or change denied by policy</div></div>'
-                f'</div></div>', unsafe_allow_html=True)
+# ================================================================ Insights
+SQL_SNIPPETS = {
+    "lag": "SELECT vehicle_id, odometer_reading,\n       LAG(odometer_reading) OVER (PARTITION BY vehicle_id\n"
+           "                                   ORDER BY test_date, inspection_id) AS previous_reading\n"
+           "FROM   inspection;   -- keep rows where odometer_reading < previous_reading",
+    "rank": "SELECT make_name, flagged / inspections AS alert_rate,\n"
+            "       RANK() OVER (ORDER BY flagged / inspections DESC) AS alert_rank\nFROM   make_totals\n"
+            "WHERE  inspections >= 50;",
+    "running": "SELECT month_start, inspections,\n       SUM(inspections) OVER (ORDER BY month_start) AS running_total\n"
+               "FROM   monthly_inspections;",
+    "ntile": "SELECT vehicle_id, miles_per_year,\n       NTILE(4) OVER (ORDER BY miles_per_year) AS quartile\n"
+             "FROM   vehicle_miles_per_year;",
+    "lead": "SELECT vehicle_id, test_date,\n       LEAD(test_date) OVER (PARTITION BY vehicle_id\n"
+            "                             ORDER BY test_date, inspection_id) - test_date AS gap_days\nFROM   inspection;",
+}
 
 
-# ================================================================ 6. insights
-@st.cache_data(ttl=300, show_spinner=False)
-def insight_data(name):
-    """Read-only window-function queries of db.py, cached for 5 minutes."""
-    return getattr(db, "insight_" + name)()
+def insight_menu(key, df):
+    def menu():
+        md('<div class="tk-small" style="margin-bottom:4px">Query</div>')
+        st.code(SQL_SNIPPETS[key], language="sql")
+        st.download_button("Download CSV", df.to_csv(index=False).encode(), file_name=f"truekm_insight_{key}.csv",
+                           mime="text/csv", icon=":material/download:", key=f"dl_ins_{key}", on_click="ignore")
+    return menu
 
 
-def insight_head(text, question, first=False):
-    label(text, first=first)
-    st.markdown(f'<div style="font-size:14px;font-weight:600;color:{INK};margin:0 0 4px 0">{esc(question)}</div>',
-                unsafe_allow_html=True)
+def takeaway(text):
+    md(f'<div class="tk-foot-note">{esc(text)}</div>')
 
 
-def insight_foot(takeaway, function, snippet):
-    st.markdown(f'<div style="font-size:14px;color:{BODY};line-height:1.5;margin:4px 0 8px 0">{esc(takeaway)}</div>',
-                unsafe_allow_html=True)
-    with st.expander("Window function used"):
-        st.markdown(f'<div class="tk-help" style="margin:0 0 8px 0"><code>{esc(function)}</code></div>', unsafe_allow_html=True)
-        st.code(snippet, language="sql")
-
-
-def bar_layout(fig, height, horizontal=False):
-    plotly_layout(fig, height).update_layout(bargap=.45)
-    axis = fig.update_xaxes if horizontal else fig.update_yaxes
-    axis(tickformat=",")
-    if horizontal:   # horizontal bars: gridlines on the value axis, none on the category axis
-        fig.update_xaxes(showgrid=True, gridcolor=GRID, showline=False)
-        fig.update_yaxes(showgrid=False, showline=True, linecolor=BORDER, autorange="reversed")
+def bar_style(fig, height, horizontal=False):
+    ui.plot_style(fig, height).update_layout(bargap=.4)
+    if horizontal:
+        fig.update_xaxes(showgrid=True, gridcolor=ui.GRID, showline=False, tickformat=",")
+        fig.update_yaxes(showgrid=False, showline=True, linecolor=ui.BORDER, autorange="reversed")
     return fig
 
 
 def page_insights():
-    page_title("Insights", "Five window-function analyses from Phase V, read-only and computed live from the database. "
-                           "Results are cached for five minutes.")
+    subbar("Insights", None)
     try:
-        lag, rank, run = insight_data("lag"), insight_data("rank"), insight_data("running")
-        ntile, lead = insight_data("ntile"), insight_data("lead")
+        data = db.insights()
     except db.FriendlyDbError as e:
         show_error(e)
         return
-    if lag.empty or rank.empty or run.empty or ntile.empty or lead.empty:
-        empty_state("Not enough data for the insights", "One of the analyses returned no rows.")
+    lag, rank, run, ntile, lead = (data[k] for k in ("lag", "rank", "running", "ntile", "lead"))
+    if any(x.empty for x in (lag, rank, run, ntile, lead)):
+        message("slate", "Not enough data", "One of the analyses returned no rows.")
         return
-
-    # 1. LAG
-    insight_head("1 · Mileage drops", "Which vehicles show a reading lower than their previous reading, and how big is each drop?", first=True)
-    d = lag.assign(drop=-lag["change_miles"],
-                   name=lag["make_name"].str.title() + " " + lag["model_name"].str.title().str.slice(0, 18)
-                        + " (" + lag["vehicle_id"].astype(str) + ")")
-    fig = go.Figure(go.Bar(x=d["name"], y=d["drop"], marker_color=NAVY, customdata=d[["previous_reading", "odometer_reading"]],
-                           hovertemplate="%{x}<br>%{customdata[0]:,} to %{customdata[1]:,} " + UNIT + "<br>drop %{y:,} " + UNIT
-                                         + "<extra></extra>"))
-    bar_layout(fig, 300).update_xaxes(tickangle=-30, tickfont=dict(size=10, color=SLATE))
-    fig.update_yaxes(title=dict(text=f"Drop ({UNIT})", font=dict(size=11, color=SLATE)))
-    st.plotly_chart(fig, config=PLOT_CFG, key="ins_lag")
-    top = d.iloc[0]
-    big = int((d["drop"] >= 10000).sum())
-    insight_foot(f"{len(d)} readings are lower than the previous one; the largest is {top['make_name'].title()} "
-                 f"{top['model_name'].title()} (vehicle {int(top['vehicle_id'])}), down {int(top['drop']):,} {UNIT}. "
-                 f"{big} of the drops exceed 10,000 {UNIT}.",
-                 "LAG(odometer_reading) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id)",
-                 "SELECT vehicle_id, odometer_reading,\n"
-                 "       LAG(odometer_reading) OVER (PARTITION BY vehicle_id\n"
-                 "                                   ORDER BY test_date, inspection_id) AS previous_reading\n"
-                 "FROM   inspection;   -- keep rows where odometer_reading - previous_reading < 0")
-
-    # 2. RANK
-    insight_head("2 · Alert rate by make", "Which makes have the highest share of flagged readings? (makes with at least 50 tests)")
-    r = rank.assign(name=rank["make_name"].str.title())
-    fig = go.Figure(go.Bar(x=r["alerts_per_1000"], y=r["name"], orientation="h", marker_color=NAVY,
-                           customdata=r[["flagged", "inspections", "failed_pct"]],
-                           hovertemplate="%{y}<br>%{x} alerts per 1,000 tests<br>%{customdata[0]} alerts in %{customdata[1]:,} tests"
-                                         "<br>failure rate %{customdata[2]}%<extra></extra>"))
-    bar_layout(fig, 330, horizontal=True)
-    fig.update_xaxes(title=dict(text="Flagged readings per 1,000 tests", font=dict(size=11, color=SLATE)))
-    st.plotly_chart(fig, config=PLOT_CFG, key="ins_rank")
-    t = r.iloc[0]
-    most = int(r["flagged"].max())
-    insight_foot(f"{t['name']} has the highest alert rate ({t['alerts_per_1000']:.1f} per 1,000 tests, {int(t['flagged'])} alert in "
-                 f"{int(t['inspections']):,} tests). No make has more than {most} alerts, so the order can change with one more.",
-                 "RANK() OVER (ORDER BY flagged / inspections DESC)",
-                 "SELECT make_name, flagged / inspections AS alert_rate,\n"
-                 "       RANK() OVER (ORDER BY flagged / inspections DESC) AS alert_rank\n"
-                 "FROM   make_totals\nWHERE  inspections >= 50;   -- minimum sample size")
-
-    # 3. running total
-    insight_head("3 · Growth of the inspection history", "How many inspections are recorded, and how fast does the history grow?")
-    m = run.assign(month=pd.to_datetime(run["month_start"]))
-    fig = go.Figure(go.Scatter(x=m["month"], y=m["running_total"], mode="lines", line=dict(color=NAVY, width=2),
-                               customdata=m["inspections"],
-                               hovertemplate="%{x|%b %Y}<br>total %{y:,}<br>%{customdata:,} in the month<extra></extra>"))
-    plotly_layout(fig, 280)
-    fig.update_yaxes(tickformat=",", rangemode="tozero")
-    fig.update_xaxes(tickformat="%b %Y")
-    st.plotly_chart(fig, config=PLOT_CFG, key="ins_run")
-    total = int(m["running_total"].iloc[-1])
-    half = m[m["running_total"] >= total / 2].iloc[0]["month"]
-    peak = m.loc[m["inspections"].idxmax()]
-    insight_foot(f"{total:,} inspections over {len(m)} months; the running total passes half in {half:%B %Y} and the busiest month is "
-                 f"{peak['month']:%B %Y} with {int(peak['inspections']):,} tests.",
-                 "SUM(inspections) OVER (ORDER BY month_start)",
-                 "SELECT month_start, inspections,\n"
-                 "       SUM(inspections) OVER (ORDER BY month_start) AS running_total\n"
-                 "FROM   monthly_inspections;")
-
-    # 4. NTILE
-    insight_head("4 · Annual mileage quartiles", "How many miles per year does a vehicle drive, and where are the quartile boundaries?")
-    q = ntile.assign(label="Quartile " + ntile["quartile"].astype(int).astype(str))
-    fig = go.Figure(go.Bar(x=q["label"], y=q["median_miles_year"], marker_color=NAVY,
-                           customdata=q[["vehicles", "max_miles_year"]],
-                           hovertemplate="%{x}<br>median %{y:,.0f} " + UNIT + " a year<br>%{customdata[0]} vehicles<extra></extra>"))
-    bar_layout(fig, 280).update_xaxes(type="category")
-    fig.update_yaxes(title=dict(text=f"Median {UNIT} per year", font=dict(size=11, color=SLATE)))
-    st.plotly_chart(fig, config=PLOT_CFG, key="ins_ntile")
-    c1, c3 = int(ntile.iloc[0]["max_miles_year"]), int(ntile.iloc[2]["max_miles_year"])
-    neg = int(ntile["negatives"].sum())
-    insight_foot(f"The middle half of the {int(ntile['vehicles'].sum()):,} vehicles drives {c1:,} to {c3:,} {UNIT} a year; "
-                 f"{neg} vehicles show a negative annual mileage, a net drop between first and last reading.",
-                 "NTILE(4) OVER (ORDER BY miles_per_year)",
-                 "SELECT vehicle_id, miles_per_year,\n"
-                 "       NTILE(4) OVER (ORDER BY miles_per_year) AS quartile\n"
-                 "FROM   vehicle_miles_per_year;")
-
-    # 5. LEAD
-    insight_head("5 · Time between tests", "How long is it until the next test of the same vehicle?")
-    g = lead[lead["gap_days"] <= 800]
-    fig = go.Figure(go.Histogram(x=g["gap_days"], xbins=dict(start=0, end=800, size=20), marker=dict(color=NAVY, line=dict(color=WHITE, width=1)),
-                                 hovertemplate="%{x} days<br>%{y:,} tests<extra></extra>"))
-    plotly_layout(fig, 280).update_layout(bargap=0)
-    fig.update_yaxes(tickformat=",", title=dict(text="Tests", font=dict(size=11, color=SLATE)))
-    fig.update_xaxes(title=dict(text="Days to the next test", font=dict(size=11, color=SLATE)))
-    st.plotly_chart(fig, config=PLOT_CFG, key="ins_lead")
-    gaps = lead["gap_days"].astype(float)
-    late = int((gaps > 548).sum())
-    insight_foot(f"The typical gap is {int(gaps.median())} days (about a year); {late:,} of {len(gaps):,} gaps are longer than 18 months, "
-                 f"up to {int(gaps.max()):,} days, where a rollback has the most room to hide.",
-                 "LEAD(test_date) OVER (PARTITION BY vehicle_id ORDER BY test_date, inspection_id)",
-                 "SELECT vehicle_id, test_date,\n"
-                 "       LEAD(test_date) OVER (PARTITION BY vehicle_id\n"
-                 "                             ORDER BY test_date, inspection_id) - test_date AS gap_days\n"
-                 "FROM   inspection;")
+    a, b = st.columns([1.35, 1], gap="small")
+    with a:
+        d = lag.assign(drop=-lag["change_miles"],
+                       name=(lag["make_name"] + " " + lag["model_name"]).map(ui.make).str.slice(0, 22)
+                       + " · " + lag["vehicle_id"].astype(str))
+        with ui.panel("in_lag", "Mileage drops", "Readings lower than the previous reading of the same vehicle.",
+                      menu=insight_menu("lag", lag)):
+            fig = go.Figure(go.Bar(x=d["drop"], y=d["name"], orientation="h", marker=dict(color=NAVY, cornerradius=3),
+                                   customdata=d[["previous_reading", "odometer_reading"]],
+                                   hovertemplate="%{y}<br>%{customdata[0]:,} → %{customdata[1]:,} " + UNIT
+                                                 + "<br>Drop <b>%{x:,} " + UNIT + "</b><extra></extra>"))
+            bar_style(fig, 290, horizontal=True).update_layout(bargap=.3)
+            fig.update_yaxes(tickfont=dict(size=11, color=BODY))
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="ins_lag")
+            top = d.iloc[0]
+            takeaway(f"{len(d)} readings are lower than the previous one. The largest drop is "
+                     f"{int(top['drop']):,} {UNIT} on a {ui.make(top['make_name'] + ' ' + top['model_name'])} (vehicle "
+                     f"{int(top['vehicle_id'])}); {int((d['drop'] >= 10000).sum())} drops exceed 10,000 {UNIT}.")
+    with b:
+        r = rank.assign(name=rank["make_name"].map(ui.make))
+        with ui.panel("in_rank", "Alert rate by make", "Flagged readings per 1,000 tests, makes with at least 50 tests.",
+                      menu=insight_menu("rank", rank)):
+            fig = go.Figure(go.Bar(x=r["alerts_per_1000"], y=r["name"], orientation="h", marker=dict(color=NAVY, cornerradius=3),
+                                   customdata=r[["flagged", "inspections", "failed_pct"]],
+                                   hovertemplate="%{y}<br><b>%{x}</b> per 1,000 tests<br>%{customdata[0]} alerts in "
+                                                 "%{customdata[1]:,} tests<br>Failure rate %{customdata[2]}%<extra></extra>"))
+            bar_style(fig, 290, horizontal=True)
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="ins_rank")
+            t = r.iloc[0]
+            takeaway(f"{t['name']} has the highest rate: {t['alerts_per_1000']:.1f} per 1,000 tests "
+                     f"({int(t['flagged'])} in {int(t['inspections']):,}). No make has more than {int(r['flagged'].max())} "
+                     f"alerts, so one more alert can change the order.")
+    c, d2, e = st.columns(3, gap="small")
+    with c:
+        mth = run.assign(month=pd.to_datetime(run["month_start"]))
+        with ui.panel("in_run", "Inspection history growth", "Cumulative inspections by month.",
+                      menu=insight_menu("running", run)):
+            fig = go.Figure(go.Scatter(x=mth["month"], y=mth["running_total"], mode="lines", line=dict(color=NAVY, width=2),
+                                       fill="tozeroy", fillcolor="rgba(11,31,58,0.06)", customdata=mth["inspections"],
+                                       hovertemplate="%{x|%b %Y}<br>Total <b>%{y:,}</b><br>%{customdata:,} in the month"
+                                                     "<extra></extra>"))
+            ui.plot_style(fig, 220)
+            fig.update_yaxes(rangemode="tozero")
+            fig.update_xaxes(tickformat="%b %Y")
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="ins_run")
+            total = int(mth["running_total"].iloc[-1])
+            peak = mth.loc[mth["inspections"].idxmax()]
+            takeaway(f"{total:,} inspections over {len(mth)} months; the busiest month is {peak['month']:%B %Y} with "
+                     f"{int(peak['inspections']):,} tests.")
+    with d2:
+        q = ntile.assign(label="Q" + ntile["quartile"].astype(int).astype(str))
+        with ui.panel("in_ntile", "Annual mileage quartiles", "Median miles per year in each quartile of vehicles.",
+                      menu=insight_menu("ntile", ntile)):
+            fig = go.Figure(go.Bar(x=q["label"], y=q["median_miles_year"], marker=dict(color=NAVY, cornerradius=3),
+                                   customdata=q[["vehicles", "min_miles_year", "max_miles_year"]],
+                                   hovertemplate="%{x}<br>Median <b>%{y:,.0f}</b> " + UNIT + " a year<br>%{customdata[0]} "
+                                                 "vehicles<extra></extra>"))
+            bar_style(fig, 220).update_xaxes(type="category")
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="ins_ntile")
+            c1, c3 = int(ntile.iloc[0]["max_miles_year"]), int(ntile.iloc[2]["max_miles_year"])
+            takeaway(f"The middle half of the {int(ntile['vehicles'].sum()):,} vehicles drives {c1:,} to {c3:,} {UNIT} a year; "
+                     f"{int(ntile['negatives'].sum())} show a net drop between first and last reading.")
+    with e:
+        g = lead[lead["gap_days"] <= 800]
+        with ui.panel("in_lead", "Time between tests", "Days until the next test of the same vehicle.",
+                      menu=insight_menu("lead", lead)):
+            fig = go.Figure(go.Histogram(x=g["gap_days"], xbins=dict(start=0, end=800, size=20),
+                                         marker=dict(color=NAVY, line=dict(color=WHITE, width=1)),
+                                         hovertemplate="%{x} days<br><b>%{y:,}</b> tests<extra></extra>"))
+            ui.plot_style(fig, 220).update_layout(bargap=0)
+            st.plotly_chart(fig, config=ui.PLOT_CFG, key="ins_lead")
+            gaps = lead["gap_days"].astype(float)
+            takeaway(f"The typical gap is {int(gaps.median())} days; {int((gaps > 548).sum()):,} of {len(gaps):,} gaps exceed "
+                     f"18 months, where a rollback has the most room to hide.")
 
 
-# ================================================================ navigation
+# ================================================================ shell: top bar, role switcher, navigation
 PAGES = {
-    "buyer": st.Page(page_buyer, title="Check a vehicle", url_path="buyer", default=True),
-    "inspector": st.Page(page_inspector, title="Record inspection", url_path="inspector"),
-    "compliance": st.Page(page_compliance, title="Review alerts", url_path="compliance"),
-    "audit": st.Page(page_audit, title="Audit log", url_path="audit"),
-    "insights": st.Page(page_insights, title="Insights", url_path="insights"),
-    "about": st.Page(page_about, title="How it works", url_path="about"),
+    "dashboard": st.Page(ui.timed("page Dashboard")(page_dashboard), title="Dashboard", url_path="dashboard", default=True),
+    "vehicle": st.Page(ui.timed("page Vehicle lookup")(page_vehicle), title="Vehicle lookup", url_path="vehicle"),
+    "inspections": st.Page(ui.timed("page Inspections")(page_inspections), title="Inspections", url_path="inspections"),
+    "alerts": st.Page(ui.timed("page Alerts")(page_alerts), title="Alerts", url_path="alerts"),
+    "audit": st.Page(ui.timed("page Audit")(page_audit), title="Audit", url_path="audit"),
+    "insights": st.Page(ui.timed("page Insights")(page_insights), title="Insights", url_path="insights"),
 }
-ROLE_PAGES = {"Admin": ["buyer", "inspector", "compliance", "audit", "insights", "about"], "Buyer": ["buyer", "about"],
-              "Inspector": ["inspector", "buyer", "audit", "about"], "Compliance officer": ["compliance", "buyer", "audit", "insights", "about"]}
+ROLES = {
+    "Buyer": ["vehicle"],
+    "Inspector": ["dashboard", "vehicle", "inspections", "audit"],
+    "Compliance officer": ["dashboard", "vehicle", "alerts", "audit", "insights"],
+    "Administrator": ["dashboard", "vehicle", "inspections", "alerts", "audit", "insights"],
+}
+PRIMARY_ACTION = {"Buyer": ("vehicle", "Check a vehicle", ":material/search:"),
+                  "Inspector": ("inspections", "New inspection", ":material/add:"),
+                  "Compliance officer": ("alerts", "Review alerts", ":material/fact_check:"),
+                  "Administrator": ("inspections", "New inspection", ":material/add:")}
+INITIALS = {"Buyer": "BU", "Inspector": "IN", "Compliance officer": "CO", "Administrator": "AD"}
 
-with st.sidebar:
-    st.markdown('<div class="tk-side-label">Role</div>', unsafe_allow_html=True)
-    role = st.selectbox("Role", ROLES, key="role", label_visibility="collapsed")
-    st.markdown('<div class="tk-side-label">Change policy</div>' + rule_html(), unsafe_allow_html=True)
-    st.markdown(f'<div class="tk-side-label">Database</div><div class="tk-side-text">Schema {esc(db.settings()["user"])}'
-                f'<small>Every write goes through truekm_pkg</small></div>', unsafe_allow_html=True)
+st.logo(str(BRAND / "truekm_logo.png"), size="large")
+with st.container(key="tk_role"):
+    role = st.selectbox("Role", list(ROLES), index=3, key="role", label_visibility="collapsed")
+nav = st.navigation([PAGES[k] for k in ROLES[role]], position="top")
 
-nav = st.navigation([PAGES[p] for p in ROLE_PAGES[role]], position="sidebar")
-icon_tag = f'<img src="data:image/png;base64,{_b64(icon_img)}" alt="">' if icon_img else ""
-conn_html = (f'<span class="dot ok"></span>Connected — <span class="mono">{db.PDB_NAME}</span>' if connected
-             else f'<span class="dot down"></span>Disconnected — <span class="mono">{db.PDB_NAME}</span>')
-st.markdown(f'<div class="tk-top"><div class="tk-crumb">{icon_tag}<span class="prod">TrueKm</span><span class="sep">/</span>'
-            f'<span>{esc(role)}</span><span class="sep">/</span><span class="cur">{esc(nav.title)}</span></div>'
-            f'<div class="tk-status">{conn_html}</div></div>', unsafe_allow_html=True)
-kpi_row()
+
+def header_right():
+    try:
+        h = db.header_status()
+        ok, reason, day, con = True, h["reason"], h["day"], h["con_name"]
+    except db.FriendlyDbError as e:
+        ok, reason, day, con = False, None, None, e.message
+    if not ok:
+        conn = f'<span class="conn" title="{esc(con)}"><span class="dot down"></span>Disconnected</span>'
+        pol = '<span class="tk-pol" title="Policy state unavailable"><span class="dot slate"></span>Policy unknown</span>'
+    else:
+        conn = f'<span class="conn" title="Connected to {esc(con)}"><span class="dot ok"></span>Connected</span>'
+        if reason is None:
+            pol = (f'<span class="tk-pol" title="Change policy for {esc(day)}: data changes are allowed today">'
+                   f'<span class="dot teal"></span>Writes allowed</span>')
+        else:
+            why = "weekday" if reason == "WEEKDAY" else "public holiday" if reason == "HOLIDAY" else str(reason).lower()
+            pol = (f'<span class="tk-pol" title="Change policy for {esc(day)}: data changes are blocked ({why})">'
+                   f'<span class="dot red"></span>Writes blocked</span>')
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="tk_right"):
+        md(f'<div class="tk-hs">{conn}{pol}</div>', "content")
+        target, label, icon = PRIMARY_ACTION[role]
+        st.page_link(PAGES[target], label=label, icon=icon)
+        md(f'<div class="tk-avatar" title="Signed in as {esc(role)}">{INITIALS[role]}</div>', "content")
+
+
+header_right()
 try:
     nav.run()
-except db.FriendlyDbError as e:
-    show_error(e)
-except Exception:  # noqa: BLE001  no raw tracebacks in front of the audience
-    error_card(None)
-st.markdown(f'<div class="tk-foot">TrueKm · Patrick Ndizeye · 20251SEN120 · Group C · {db.PDB_NAME}</div>',
-            unsafe_allow_html=True)
+except db.FriendlyDbError as exc:
+    show_error(exc)
+except Exception:  # noqa: BLE001  no raw tracebacks in the product
+    db.log.exception("unexpected error")
+    show_error(None)
+md(f'<div class="tk-foot">TrueKm · Vehicle inspection registry · {dt.date.today():%Y}</div>')
+db.log.info("render %-20s %6.0f ms  (full script, role %s)", "app " + nav.title, (time.perf_counter() - T0) * 1000, role)

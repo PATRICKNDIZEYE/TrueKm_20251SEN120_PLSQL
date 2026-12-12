@@ -1,19 +1,39 @@
-# TrueKm theme: neutral surfaces, one navy accent (assets/brand/README.md). No secrets here: the password stays in TKM_DB_PASSWORD or secrets.toml.
+# TrueKm theme: neutral greys, navy primary, teal accent. No secrets here: the password stays in TKM_DB_PASSWORD or secrets.toml.
+# Inter (OFL, innovation/static/fonts) is served by Streamlit itself, so the app works offline.
+[server]
+enableStaticServing = true
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/InterVariable.woff2"
+style = "normal"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/InterVariable-Italic.woff2"
+style = "italic"
+weight = "100 900"
+
 [theme]
 base = "light"
 primaryColor = "#0B1F3A"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFC"
-textColor = "#0F172A"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Inter, sans-serif"
-borderColor = "#E2E8F0"
-baseRadius = "6px"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#F3F4F6"
+textColor = "#111827"
+font = "Inter, -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif"
+headingFont = "Inter, -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif"
+baseFontSize = 14
+borderColor = "#E5E7EB"
+showWidgetBorder = true
+baseRadius = "8px"
+linkColor = "#0B1F3A"
+dataframeHeaderBackgroundColor = "#F9FAFB"
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"
 showErrorDetails = "none"
-showSidebarNavigation = true
+showSidebarNavigation = false
 
 [browser]
 gatherUsageStats = false
