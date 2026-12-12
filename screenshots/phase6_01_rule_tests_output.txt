@@ -1,7 +1,7 @@
 
 PDB                              SESSION_USER_NAME  SCHEMA_NAME        RUN_DATE                                                                                                                         
 -------------------------------- ------------------ ------------------ ------------------------------                                                                                                   
-C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:41:09                                                                                                          
+C_20251SEN120_PATRICK_TKM_DB     PATRICK_ADMIN      PATRICK_ADMIN      2026-12-12 SAT 07:48:53                                                                                                          
 
 1 row selected.
 
@@ -19,7 +19,7 @@ INSPECTION_ROWS ALERT_ROWS
 
 1 row selected.
 
-Real SYSDATE = SAT 2026-12-12 07:41; DB time zone +00:00; session time zone +00:00                                                                                                                                          
+Real SYSDATE = SAT 2026-12-12 07:48; DB time zone +00:00; session time zone +00:00                                                                                                                                          
 
 --- T1 WEEKDAY (Monday) | effective date MON 2026-12-14 | upcoming month starts 2027-01-01 | reason=WEEKDAY                                                                                                                
 DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.                                                              
@@ -55,15 +55,16 @@ DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data chang
 --- T4 Saturday 6 Mar 2027, not a holiday: allowed | effective date SAT 2027-03-06 | upcoming month starts 2027-04-01 | reason=NULL (allowed)                                                                              
 ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T5 before test-only holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                                 
-
---- T5 with test-only holiday on Sat 14 Nov 2026 (the date itself) | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                              
+--- T5 Sat 14 Nov 2026 BEFORE the test-only holiday exists: allowed | effective date SAT 2026-11-14 | upcoming month starts 2026-12-01 | reason=NULL (allowed)                                                             
 ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
---- T5 after rollback of the test holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)                                                                                       
+--- T5 with test-only holiday on Sat 14 Nov 2026 (effective date = the holiday date): must be denied | effective date SAT 2026-11-14 | upcoming month starts 2026-12-01 | reason=HOLIDAY                                   
+DENIED   INSERT inspection                 -> ORA-20102: TrueKm rule: data changes are not allowed on public holidays (Saturday 14-Nov-2026, TEST ONLY holiday (rolled back)).                                              
+
+--- T5 after rollback of the test holiday: allowed again | effective date SAT 2026-11-14 | upcoming month starts 2026-12-01 | reason=NULL (allowed)                                                                        
 ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)                                                                                                                                           
 
-Clock cleared: effective date = SAT 2026-12-12 07:41                                                                                                                                                                       
+Clock cleared: effective date = SAT 2026-12-12 07:48                                                                                                                                                                       
 
 PL/SQL procedure successfully completed.
 
@@ -95,46 +96,47 @@ PL/SQL procedure successfully completed.
 
   AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     RECORD_KEY     DETAIL                                                                                                       
 ---------- ------------------- -------------- ---------------- ---------- ---------- ---------- -------------- ------------------------------------------------------------                                                 
-       325 2026-12-12 07:41:10 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14                                                                                 
-       326 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
-       327 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
-       328 2026-12-12 07:41:10 PATRICK_ADMIN  INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
-       329 2026-12-12 07:41:10 PATRICK_ADMIN  VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle                                                                                
-       330 2026-12-12 07:41:10 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
-       331 2026-12-12 07:41:10 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
-       332 2026-12-12 07:41:10 PATRICK_ADMIN  FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item                                                                           
-       333 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
-       334 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18                                                                                 
-       335 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
-       336 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17                                                                                 
-       337 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19536          1 row(s)                                                                                                     
-       338 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       UPDATE     ALLOWED               14450          1 row(s)                                                                                                     
-       339 2026-12-12 07:41:11 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert                                                                                  
-       340 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18                                                                                 
-       341 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19537          1 row(s)                                                                                                     
-       342 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
-       343 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19538          1 row(s)                                                                                                     
-       344 2026-12-12 07:41:11 PATRICK_ADMIN  VEHICLE          UPDATE     ALLOWED                              statement on vehicle                                                                                         
-       345 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26                                                                                 
-       346 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
-       347 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02                                                                                 
-       348 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
-       349 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06                                                                                 
-       350 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19539          1 row(s)                                                                                                     
-       351 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17                                                                                 
-       352 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19540          1 row(s)                                                                                                     
-       353 2026-12-12 07:41:11 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19541          1 row(s)                                                                                                     
-       354 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
-       355 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
-       356 2026-12-12 07:41:11 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
+       747 2026-12-12 07:48:53 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14                                                                                 
+       748 2026-12-12 07:48:53 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       749 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       750 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       751 2026-12-12 07:48:54 PATRICK_ADMIN  VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle                                                                                
+       752 2026-12-12 07:48:54 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
+       753 2026-12-12 07:48:54 PATRICK_ADMIN  ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert                                                                         
+       754 2026-12-12 07:48:54 PATRICK_ADMIN  FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item                                                                           
+       755 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       756 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18                                                                                 
+       757 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection                                                                             
+       758 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17                                                                                 
+       759 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19675          1 row(s)                                                                                                     
+       760 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       UPDATE     ALLOWED               14450          1 row(s)                                                                                                     
+       761 2026-12-12 07:48:54 PATRICK_ADMIN  ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert                                                                                  
+       762 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18                                                                                 
+       763 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19676          1 row(s)                                                                                                     
+       764 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
+       765 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19677          1 row(s)                                                                                                     
+       766 2026-12-12 07:48:54 PATRICK_ADMIN  VEHICLE          UPDATE     ALLOWED                              statement on vehicle                                                                                         
+       767 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26                                                                                 
+       768 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
+       769 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02                                                                                 
+       770 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
+       771 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06                                                                                 
+       772 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19678          1 row(s)                                                                                                     
+       773 2026-12-12 07:48:54 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-11-14     test clock set to 2026-11-14                                                                                 
+       774 2026-12-12 07:48:54 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19679          1 row(s)                                                                                                     
+       775 2026-12-12 07:48:55 PATRICK_ADMIN  INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection                                                                             
+       776 2026-12-12 07:48:55 PATRICK_ADMIN  INSPECTION       INSERT     ALLOWED               19680          1 row(s)                                                                                                     
+       777 2026-12-12 07:48:55 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
+       778 2026-12-12 07:48:55 PATRICK_ADMIN  TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19                                                                                 
+       779 2026-12-12 07:48:55 PATRICK_ADMIN  TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use                                                                      
 
-32 rows selected.
+33 rows selected.
 
 
 RESULT     REASON       ATTEMPTS                                                                                                                                                                                            
 ---------- ---------- ----------                                                                                                                                                                                            
 ALLOWED                       21                                                                                                                                                                                            
-DENIED     HOLIDAY             2                                                                                                                                                                                            
+DENIED     HOLIDAY             3                                                                                                                                                                                            
 DENIED     WEEKDAY             9                                                                                                                                                                                            
 
 3 rows selected.

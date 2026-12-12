@@ -75,11 +75,12 @@ BEGIN
   attempt('INSERT inspection', c_ins);
 
   -- TEST-ONLY holiday on a Saturday (rolled back, never in the seed): proves the rule reads the HOLIDAYS table
-  clock(DATE '2026-10-17'); head('T5 before test-only holiday');
+  clock(DATE '2026-11-14'); head('T5 Sat 14 Nov 2026 BEFORE the test-only holiday exists: allowed');
+  attempt('INSERT inspection', c_ins);
   INSERT INTO holidays (holiday_date, holiday_name, source) VALUES (DATE '2026-11-14', 'TEST ONLY holiday (rolled back)', 'test script');
-  head('T5 with test-only holiday on Sat 14 Nov 2026 (the date itself)');
+  head('T5 with test-only holiday on Sat 14 Nov 2026 (effective date = the holiday date): must be denied');
   attempt('INSERT inspection', c_ins);    -- attempt() rolls back, which also removes the test holiday
-  head('T5 after rollback of the test holiday');
+  head('T5 after rollback of the test holiday: allowed again');
   attempt('INSERT inspection', c_ins);
 
   truekm_security_pkg.clear_test_clock;
