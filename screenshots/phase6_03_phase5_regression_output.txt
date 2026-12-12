@@ -7,7 +7,7 @@ RUN_DATE
 --------------------------------
 C_20251SEN120_PATRICK_TKM_DB   SYS
 PATRICK_ADMIN
-2026-12-12 SAT 01:02:35
+2026-12-12 SAT 07:41:55
 
 
 1 row selected.
@@ -47,7 +47,7 @@ PASS avg_miles_per_year      EDGE        test vehicle rolled back: VEHICLE count
 
 PL/SQL procedure successfully completed.
 
-vehicle 6487 last valid reading 44472 on 2023-05-25 (inspection 17732); helper vehicle without inspections: 8677
+vehicle 6487 last valid reading 44472 on 2023-05-25 (inspection 17732); helper vehicle without inspections: 8686
 PASS record_inspection       NORMAL      higher reading (last + 100) -> VERIFIED, no alert | expected=VERIFIED +1insp +0alert | actual=VERIFIED +1insp +0alert
 PASS record_inspection       NORMAL      lower reading (last - 1) -> FLAGGED + OPEN alert | expected=FLAGGED +1insp +1alert | actual=FLAGGED +1insp +1alert
 PASS record_inspection       NORMAL      lower reading again, kept for inspection of the alert | expected=FLAGGED +1insp +1alert | actual=FLAGGED +1insp +1alert
@@ -85,7 +85,7 @@ PASS review_alert            NORMAL      CONFIRMED_FRAUD by compliance officer |
 PASS review_alert            NORMAL      CONFIRMED_FRAUD: status, reviewer and time stored | expected=CONFIRMED_FRAUD/19/time set | actual=CONFIRMED_FRAUD/19/time set
 PASS review_alert            NORMAL      CONFIRMED_FRAUD: the flagged inspection stays FLAGGED (visible warning) | expected=FLAGGED | actual=FLAGGED
 PASS review_alert            NORMAL      CLOSED_TYPO linked to the corrected (new) inspection | expected=CLOSED_TYPO | actual=CLOSED_TYPO
-PASS review_alert            NORMAL      corrected_inspection_id stored | expected=19478 | actual=19478
+PASS review_alert            NORMAL      corrected_inspection_id stored | expected=19600 | actual=19600
 PASS review_alert            INVALID     CONFIRMED_FRAUD by an INSPECTOR is refused | expected=-20006 | actual=-20006
 PASS review_alert            EDGE        after a refused decision the alert is still OPEN | expected=OPEN | actual=OPEN
 PASS review_alert            INVALID     buyer as reviewer | expected=-20006 | actual=-20006
@@ -106,7 +106,7 @@ PASS record_inspection       EDGE        helper vehicle rolled back: VEHICLE cou
 
 PL/SQL procedure successfully completed.
 
-vehicle with alert 6749 (alert 75), vehicle without alerts 6488, vehicle without inspections 8678
+vehicle with alert 6749 (alert 75), vehicle without alerts 6488, vehicle without inspections 8687
 PASS get_last_reading        NORMAL      latest reading of vehicle 6488 | expected=336882 | actual=336882
 PASS get_last_reading        NORMAL      as of the date of the first test = the first reading (boundary: date included) | expected=326143 | actual=326143
 PASS get_last_reading        EDGE        as of a date before the first test -> NULL | expected=NULL | actual=NULL
@@ -182,8 +182,8 @@ PASS record_inspection       TRANSACTION B: no orphan FLAGGED inspection; data i
 checksum=10393483717235/17978220671
 PASS record_inspection       TRANSACTION B: OUT parameters are NULL after the failure | expected=NULL/NULL | actual=NULL/NULL
 PASS record_inspection       TRANSACTION C: 2nd call fails (negative reading) | expected=-20002 | actual=-20002
-PASS record_inspection       TRANSACTION C: the failed call undid only its own work; the 1st call is still pending | expected=INSPECTION=4816 ALERT=11 checksum=10394544955052/17978220671 | actual=INSPECTION=4816 ALERT=11
-checksum=10394544955052/17978220671
+PASS record_inspection       TRANSACTION C: the failed call undid only its own work; the 1st call is still pending | expected=INSPECTION=4816 ALERT=11 checksum=10397254666991/17978220671 | actual=INSPECTION=4816 ALERT=11
+checksum=10397254666991/17978220671
 PASS record_inspection       TRANSACTION C: caller ROLLBACK TO SAVEPOINT -> data identical to before the unit | expected=INSPECTION=4815 ALERT=11 checksum=10393483717235/17978220671 | actual=INSPECTION=4815 ALERT=11
 checksum=10393483717235/17978220671
 

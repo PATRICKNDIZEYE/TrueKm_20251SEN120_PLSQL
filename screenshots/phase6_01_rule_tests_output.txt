@@ -7,7 +7,7 @@ RUN_DATE
 --------------------------------
 C_20251SEN120_PATRICK_TKM_DB   SYS
 PATRICK_ADMIN
-2026-12-12 SAT 01:02:31
+2026-12-12 SAT 07:41:49
 
 
 1 row selected.
@@ -26,7 +26,7 @@ INSPECTION_ROWS ALERT_ROWS
 
 1 row selected.
 
-Real SYSDATE = SAT 2026-12-12 01:02; DB time zone +00:00; session time zone +00:00
+Real SYSDATE = SAT 2026-12-12 07:41; DB time zone +00:00; session time zone +00:00
 
 --- T1 WEEKDAY (Monday) | effective date MON 2026-12-14 | upcoming month starts 2027-01-01 | reason=WEEKDAY
 DENIED   INSERT inspection                 -> ORA-20101: TrueKm rule: data changes are not allowed on weekdays (Monday 14-Dec-2026). Try again on the weekend.
@@ -72,7 +72,7 @@ back)).
 --- T5 after rollback of the test holiday | effective date SAT 2026-10-17 | upcoming month starts 2026-11-01 | reason=NULL (allowed)
 ALLOWED  INSERT inspection                 -> 1 row(s) changed (rolled back next)
 
-Clock cleared: effective date = SAT 2026-12-12 01:02
+Clock cleared: effective date = SAT 2026-12-12 07:41
 
 PL/SQL procedure successfully completed.
 
@@ -104,38 +104,38 @@ PL/SQL procedure successfully completed.
 
   AUDIT_ID AT                  DB_USER        TABLE_NAME       OPERATION  RESULT     REASON     RECORD_KEY     DETAIL
 ---------- ------------------- -------------- ---------------- ---------- ---------- ---------- -------------- ------------------------------------------------------------
-        75 2026-12-12 01:02:31 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14
-        76 2026-12-12 01:02:31 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-        77 2026-12-12 01:02:31 SYS            INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-        78 2026-12-12 01:02:31 SYS            INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-        79 2026-12-12 01:02:31 SYS            VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle
-        80 2026-12-12 01:02:31 SYS            ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
-        81 2026-12-12 01:02:31 SYS            ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
-        82 2026-12-12 01:02:31 SYS            FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item
-        83 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-        84 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18
-        85 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
-        86 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
-        87 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     ALLOWED               19453          1 row(s)
-        88 2026-12-12 01:02:32 SYS            INSPECTION       UPDATE     ALLOWED               14450          1 row(s)
-        89 2026-12-12 01:02:32 SYS            ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert
-        90 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18
-        91 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     ALLOWED               19454          1 row(s)
-        92 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
-        93 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-        94 2026-12-12 01:02:32 SYS            VEHICLE          UPDATE     DENIED     HOLIDAY                   HOLIDAY: statement on vehicle
-        95 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26
-        96 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-        97 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02
-        98 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-        99 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06
-       100 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     ALLOWED               19455          1 row(s)
-       101 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
-       102 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
-       103 2026-12-12 01:02:32 SYS            INSPECTION       INSERT     ALLOWED               19456          1 row(s)
-       104 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
-       105 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
-       106 2026-12-12 01:02:32 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
+       435 2026-12-12 07:41:49 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-14     test clock set to 2026-12-14
+       436 2026-12-12 07:41:49 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
+       437 2026-12-12 07:41:49 SYS            INSPECTION       UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
+       438 2026-12-12 07:41:49 SYS            INSPECTION       DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
+       439 2026-12-12 07:41:50 SYS            VEHICLE          UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on vehicle
+       440 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   UPDATE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
+       441 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on odometer_alert
+       442 2026-12-12 07:41:50 SYS            FAILURE_ITEM     DELETE     DENIED     WEEKDAY                   WEEKDAY: statement on failure_item
+       443 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
+       444 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-18     test clock set to 2026-12-18
+       445 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     WEEKDAY                   WEEKDAY: statement on inspection
+       446 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
+       447 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     ALLOWED               19575          1 row(s)
+       448 2026-12-12 07:41:50 SYS            INSPECTION       UPDATE     ALLOWED               14450          1 row(s)
+       449 2026-12-12 07:41:50 SYS            ODOMETER_ALERT   UPDATE     ALLOWED                              statement on odometer_alert
+       450 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-18     test clock set to 2026-10-18
+       451 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     ALLOWED               19576          1 row(s)
+       452 2026-12-12 07:41:50 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
+       453 2026-12-12 07:41:50 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
+       454 2026-12-12 07:41:51 SYS            VEHICLE          UPDATE     DENIED     HOLIDAY                   HOLIDAY: statement on vehicle
+       455 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-26     test clock set to 2026-12-26
+       456 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
+       457 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-01-02     test clock set to 2027-01-02
+       458 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
+       459 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2027-03-06     test clock set to 2027-03-06
+       460 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     ALLOWED               19577          1 row(s)
+       461 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-10-17     test clock set to 2026-10-17
+       462 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     DENIED     HOLIDAY                   HOLIDAY: statement on inspection
+       463 2026-12-12 07:41:51 SYS            INSPECTION       INSERT     ALLOWED               19578          1 row(s)
+       464 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
+       465 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_ON   ALLOWED               2026-12-19     test clock set to 2026-12-19
+       466 2026-12-12 07:41:51 SYS            TEST_CLOCK       CLOCK_OFF  ALLOWED                              test clock cleared; real SYSDATE in use
 
 32 rows selected.
 
